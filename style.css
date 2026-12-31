@@ -1087,7 +1087,7 @@ main#content {
 .character .portrait {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1.14;
+  aspect-ratio: 3 / 4;
   background-color: #081217;
   background-position: center;
   background-repeat: no-repeat;
@@ -1096,13 +1096,22 @@ main#content {
   border-bottom: 1px solid rgba(132, 160, 166, 0.14);
 }
 
-/* Slightly wider than 200% to cleanly clip the 1px vertical center seam inside duo.jpg */
+/* Preserve the aspect ratio of the original portrait atlases. */
 .character .portrait.duo {
-  background-size: 204% 100%;
+  background-size: 204% auto;
+  background-position-y: 8% !important; /* crop the tall atlas around the faces */
 }
 
 .character .portrait.cast {
-  background-size: 300% 100%;
+  background-size: auto 100%;
+}
+/* The cast atlas contains three square portraits. Center each cell inside
+   the narrower 3:4 frame without stretching or spilling into its neighbors. */
+.character .portrait.cast[style*="background-position:0%"] {
+  background-position-x: 5.555556% !important;
+}
+.character .portrait.cast[style*="background-position:100%"] {
+  background-position-x: 94.444444% !important;
 }
 
 .character .portrait::after {
