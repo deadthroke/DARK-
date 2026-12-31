@@ -255,3 +255,27 @@ main.series-wide{max-width:1400px}
 #seriesRoot .man-end-buttons{display:flex;flex-wrap:wrap;gap:8px}
 #seriesRoot .manchester-season .m-person .silhouette{max-width:175px}
 @media(max-width:650px){#seriesRoot .man-boss{grid-template-columns:1fr}#seriesRoot .man-boss img{max-width:220px}#seriesRoot .man-cast{grid-template-columns:repeat(3,minmax(0,1fr))}#seriesRoot .man-cast-status i{width:48px;height:48px}#seriesRoot.manchester-season .m-heroes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Mobile viewport and archive portrait fixes. */
+html {
+  min-height: 100%;
+  background: #091216;
+}
+html body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+/* Each portrait occupies half of a square source atlas (1:2).
+   Preserve its proportions and crop instead of stretching. */
+#seriesRoot .season-active .twins > div {
+  aspect-ratio: 3 / 4;
+  background-size: 200% auto;
+  background-position-y: 8%;
+  background-repeat: no-repeat;
+}
+@media (max-width: 850px), (hover: none) and (pointer: coarse) {
+  /* Don't leave an unpainted viewport gap as mobile browser bars move. */
+  html body {
+    background-attachment: scroll;
+  }
+}
