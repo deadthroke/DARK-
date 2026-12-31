@@ -1,7 +1,7 @@
 'use strict';
 (() => {
-  const GAME = 'https://temny-sled-sizers.middlezinnia128.chatgpt.site';
-  const ORIGIN = 'https://darktrace-official.middlezinnia128.chatgpt.site';
+  const GAME = 'game';
+  const SAVE_KEYS = ['nikopolSeason1b', 'darkTraceMiami1', 'darkTraceCalifornia1', 'darkTraceChicago1', 'darkTraceManchester1'];
   const tabs = ['home', 'seasons', 'characters', 'archive', 'how', 'download', 'about'];
   const titles = [
     ['Главная', 'Home', 'Головна'],
@@ -228,24 +228,51 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, duration);
   }
 
-  function syncProgress() {
-    if (location.origin !== ORIGIN) {
-      syncStatus = 'local';
-      render();
-      showToast(
-        esc(T(
-          'Автоматическая синхронизация доступна на основном домене игры. Нажмите ссылку ниже, чтобы продолжить с вашими сохранениями.',
-          'Automatic sync works on the main game domain. Open the link below to continue with your saves.',
-          'Автоматична синхронізація доступна на основному домені гри. Натисніть посилання нижче, щоб продовжити зі збереженнями.'
-        )) +
-        '<br><a href="' + gameURL(firstSeason() + 1) + '">' +
-        esc(T('Открыть игру →', 'Open game →', 'Відкрити гру →')) +
-        '</a>'
-      );
-      return;
+  function readGameSnapshot() {
+    try {
+      return SAVE_KEYS.map((key, i) => {
+        const s = storage.get(key);
+        if (s === null) return '0'.repeat(11);
+        const data = JSON.parse(s);
+        const rows = i === 0 ? data : data?.cases;
+        if (!Array.isArray(rows)) throw Error('unreadable save');
+        return Array.from({ length: 11 }, (_, j) => rows[j]?.won === true ? '1' : '0').join('');
+      }).join('.');
+    } catch {
+      return null;
     }
-    const p = new URLSearchParams({ page: currentPage, lang: ['ru', 'en', 'uk'][lang] });
-    location.replace(GAME + '/portal-progress.html?' + p.toString());
+  }
+
+  function applySnapshot(showFeedback = false) {
+    const bits = readGameSnapshot();
+    if (bits && valid(bits)) {
+      done = bits.split('.');
+      storage.set('dtPortalProgress1', bits);
+      syncStatus = 'synced';
+      if (showFeedback) {
+        const total = done.reduce((acc, s) => acc + s.split('').filter(x => x === '1').length, 0);
+        showToast(esc(T(
+          'Прогресс синхронизирован: раскрыто дел — ' + total + ' из 55.',
+          'Progress synced: ' + total + ' of 55 cases solved.',
+          'Прогрес синхронізовано: розкрито справ — ' + total + ' з 55.'
+        )), 3600);
+      }
+      return true;
+    }
+    syncStatus = 'unavailable';
+    if (showFeedback) {
+      showToast(esc(T(
+        'Сохранения игры пока недоступны или повреждены.',
+        'Game saves are not available yet.',
+        'Збереження гри поки недоступні або пошкоджені.'
+      )), 3600);
+    }
+    return false;
+  }
+
+  function syncProgress() {
+    applySnapshot(true);
+    render(false);
   }
 
   function gameURL(season = 0, cas = 0) {
@@ -758,8 +785,7 @@
 
     $('#footer').className = 'footer';
     $('#footer').innerHTML =
-      '<span>' + T('ТЁМНЫЙ СЛЕД · 18+ · Вымышленная история', 'DARK TRACE · 18+ · Fictional story', 'ТЕМНИЙ СЛІД · 18+ · Вигадана історія') + '</span>' +
-      '<a href="' + gameURL(firstSeason() + 1) + '">' + T('Открыть игру →', 'Open game →', 'Відкрити гру →') + '</a>';
+      '<span>' + T('ТЁМНЫЙ СЛЕД · 18+ · Вымышленная история', 'DARK TRACE · 18+ · Fictional story', 'ТЕМНИЙ СЛІД · 18+ · Вигадана історія') + '</span>';
 
     initGuideVideo();
     initRain();
@@ -914,10 +940,13 @@
     }
   });
 
+  if (!returned) applySnapshot(false);
   render(true);
 
-  if (!returned && location.origin === ORIGIN) syncProgress();
   window.addEventListener('pageshow', e => {
-    if (e.persisted && location.origin === ORIGIN) syncProgress();
+    if (e.persisted) {
+      applySnapshot(false);
+      render(false);
+    }
   });
 })();

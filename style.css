@@ -1684,9 +1684,10 @@ main#content {
    ========================================================= */
 .footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 16px;
+  text-align: center;
+  gap: 12px;
   flex-wrap: wrap;
   padding: 22px clamp(18px, 3.6vw, 56px);
   border-top: 1px solid rgba(132, 160, 166, 0.16);
