@@ -68,13 +68,32 @@ function original(){
  if(demoMode||calPreview||calDemo||chiPreview||chiDemo||manPreview||manDemo){showSeries(t('Для игры в Никополе откройте обычную игру.','Open the normal game to play Nikopol.','Для гри в Нікополі відкрийте звичайну гру.'));return}endReplay();root.hidden=true;main.classList.remove('series-wide');c.style.display='';mode='original';oldHub();
  c.insertAdjacentHTML('afterbegin','<div class="row">'+btn(t('Все сезоны','All seasons','Усі сезони'),'M.series()')+'</div>');
 }
-const oldHub=hub,oldEpilogue=epilogue,oldSwitch=switchLang;
+const oldHub=hub,oldEpilogue=epilogue,oldSwitch=switchLang,oldMap=map;
+// Keep Nikopol's illustrated atlas as the only map mode. Zoom, pan,
+// reset and every location marker stay handled by the original atlas.
+function updateAtlasCaption(){
+ const caption=c.querySelector('[data-fixed-atlas-caption]');
+ if(caption)caption.textContent=t('Стилизованный городской атлас. Адреса событий вымышлены.','Illustrated city atlas. Story addresses are fictional.','Стилізований міський атлас. Адреси подій вигадані.');
+}
+map=function(){
+ streetMode=false;
+ oldMap();
+ const layer=document.getElementById('layer');
+ if(layer)layer.remove();
+ if(atlas)delete atlas.swap;
+ const caption=c.lastElementChild;
+ if(caption&&caption.matches('p.dim')){
+  caption.setAttribute('data-fixed-atlas-caption','');
+  updateAtlasCaption();
+ }
+};
 hub=original;
 epilogue=function(){oldEpilogue();if(files[10]?.won){
  c.insertAdjacentHTML('beforeend',btn(t('Открыть сезон II','Open season II','Відкрити сезон II'),'M.miami()','go'));
 }};
 switchLang=function(v){
  oldSwitch(v);
+ updateAtlasCaption();
  if(!root.hidden){feedback='';labMsg='';archiveMsg='';render(false)}
 };
 function showSeries(msg=''){
