@@ -279,3 +279,70 @@ html body {
     background-attachment: scroll;
   }
 }
+
+
+/* One illustrated map and proportion-safe character art across all five seasons. */
+#layer { display: none !important; }
+
+/* The original duo atlas has two 1:2 cells: keep the image's native ratio
+   in full portraits and crop vertically for circular avatars. */
+main .twins > div {
+  background-size: 200% auto;
+  background-repeat: no-repeat;
+}
+main .person .portrait {
+  background-size: 300% auto;
+  background-repeat: no-repeat;
+}
+#seriesRoot .m-hero-button i.dx,
+#seriesRoot .m-hero-button i.sd,
+#seriesRoot .man-cast-status i.dx,
+#seriesRoot .man-cast-status i.sd {
+  background-size: 200% auto;
+  background-repeat: no-repeat;
+  background-position-y: 26%;
+}
+#seriesRoot .m-hero-button i.sd,
+#seriesRoot .man-cast-status i.sd {
+  background-position-y: 32%;
+}
+
+/* Square-cell atlases in dossier, interview, evidence and board views. */
+#seriesRoot .m-portrait,
+main .face {
+  background-repeat: no-repeat;
+}
+#seriesRoot .m-person .m-portrait {
+  margin: 0;
+  max-width: 100%;
+}
+#seriesRoot .m-evidence .m-portrait {
+  flex: 0 0 52px;
+}
+#seriesRoot .m-suspect .silhouette {
+  width: 100%;
+  max-width: 175px;
+  aspect-ratio: 1;
+  margin: 0 auto 8px;
+}
+#seriesRoot .m-board .note .m-portrait,
+#seriesRoot .m-board .note .silhouette {
+  width: 58px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+}
+#seriesRoot .m-board .note .silhouette span { font-size: 26px; }
+
+/* The three Chicago 3x3 sheets are slightly wider than they are tall.
+   Scale them uniformly and crop the extra horizontal pixels, not the faces. */
+#seriesRoot .chi-portrait-01,
+#seriesRoot .chi-portrait-04,
+#seriesRoot .chi-portrait-07 { background-size: auto 300%; }
+
+@media (max-width: 550px) {
+  #seriesRoot .m-board .note .m-portrait,
+  #seriesRoot .m-board .note .silhouette { width: 44px; }
+  #seriesRoot .m-board .note .silhouette span { font-size: 22px; }
+  #seriesRoot .m-person > div { min-width: 0; overflow-wrap: anywhere; }
+}
