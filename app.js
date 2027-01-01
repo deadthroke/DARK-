@@ -2,7 +2,7 @@
 (() => {
   const GAME = 'game';
   const SAVE_KEYS = ['nikopolSeason1b', 'darkTraceMiami1', 'darkTraceCalifornia1', 'darkTraceChicago1', 'darkTraceManchester1'];
-  const tabs = ['home', 'seasons', 'characters', 'archive', 'how', 'download', 'about'];
+  const tabs = ['home', 'seasons', 'characters', 'archive', 'how', 'download', 'about', 'game'];
   const titles = [
     ['Главная', 'Home', 'Головна'],
     ['Сезоны', 'Seasons', 'Сезони'],
@@ -10,7 +10,8 @@
     ['Архив', 'Archive', 'Архів'],
     ['Как играть', 'How to play', 'Як грати'],
     ['Скачать', 'Download', 'Завантажити'],
-    ['О проекте', 'About', 'Про проєкт']
+    ['О проекте', 'About', 'Про проєкт'],
+    ['Игра', 'Game', 'Гра']
   ];
 
   const cities = [
@@ -180,6 +181,8 @@
   let query = '';
   let rainStop = null;
   let toastTimer = null;
+  let gameFrame = null;
+  let gameLaunchKey = null;
 
   const count = i => done[i].split('').filter(x => x === '1').length;
   const openSeason = i => i === 0 || done.slice(0, i).every(x => x === '11111111111');
@@ -213,7 +216,8 @@
       currentPage = next;
       return true;
     }
-    currentPage = tabs.includes(h) ? h : 'home';
+    const route = h.split('?')[0];
+    currentPage = tabs.includes(route) ? route : 'home';
     return false;
   }
 
@@ -275,11 +279,83 @@
     render(false);
   }
 
+  // Game is a route of the portal, not a separate top-level page.
   function gameURL(season = 0, cas = 0) {
-    const p = new URLSearchParams({ portal: '1', lang: ['ru', 'en', 'uk'][lang] });
+    const p = new URLSearchParams();
     if (season) p.set('season', String(season));
     if (cas) p.set('case', String(cas));
-    return GAME + '/?' + p.toString();
+    const query = p.toString();
+    return '#game' + (query ? '?' + query : '');
+  }
+
+  function gameRequest() {
+    const raw = location.hash.slice(1);
+    const query = raw.includes('?') ? new URLSearchParams(raw.slice(raw.indexOf('?') + 1)) : new URLSearchParams();
+    const requestedSeason = Number(query.get('season'));
+    const requestedCase = Number(query.get('case'));
+    const season = Number.isInteger(requestedSeason) && requestedSeason >= 1 && requestedSeason <= 5 && openSeason(requestedSeason - 1)
+      ? requestedSeason : firstSeason() + 1;
+    const cas = Number.isInteger(requestedCase) && requestedCase >= 1 && requestedCase <= 11 && openCase(season - 1, requestedCase - 1)
+      ? requestedCase : 0;
+    return { explicit: query.has('season') || query.has('case'), season, cas };
+  }
+
+  function syncEmbeddedLanguage() {
+    if (!gameFrame) return;
+    gameFrame.title = T('Тёмный след — игра', 'Dark Trace — game', 'Темний слід — гра');
+    const loadingText = $('#game-screen .game-loading span:last-child');
+    if (loadingText) loadingText.textContent = T('Загрузка игры…', 'Loading game…', 'Завантаження гри…');
+    try {
+      const doc = gameFrame.contentDocument;
+      const code = ['ru', 'en', 'uk'][lang];
+      if (doc && doc.documentElement.lang !== code && typeof gameFrame.contentWindow.switchLang === 'function') {
+        gameFrame.contentWindow.switchLang(lang);
+      }
+    } catch {}
+  }
+
+  function prepareEmbeddedGame(frame) {
+    if (frame !== gameFrame) return;
+    try {
+      const doc = frame.contentDocument;
+      // The portal and game are same-origin. Hide only the duplicated
+      // game branding/language selectors; keep its navigation and game logic.
+      if (doc && doc.head && !doc.getElementById('dt-embedded-style')) {
+        const style = doc.createElement('style');
+        style.id = 'dt-embedded-style';
+        style.textContent = 'html{background:#091216;min-height:100%}html body{min-height:100vh;min-height:100dvh;background-attachment:scroll}main>header{display:none!important}#official-portal-link,#official-portal-link+br{display:none!important}';
+        doc.head.appendChild(style);
+      }
+    } catch {}
+    syncEmbeddedLanguage();
+    frame.classList.add('ready');
+    $('#game-screen .game-loading')?.remove();
+  }
+
+  function showEmbeddedGame() {
+    const request = gameRequest();
+    const key = request.season + ':' + request.cas;
+    // Returning through the top-level Game tab resumes the mounted frame.
+    // Opening a different season/case explicitly launches that request.
+    if (!gameFrame || (request.explicit && key !== gameLaunchKey)) {
+      const p = new URLSearchParams({
+        portal: '1', embed: '1', lang: ['ru', 'en', 'uk'][lang], season: String(request.season)
+      });
+      if (request.cas) p.set('case', String(request.cas));
+      const frame = document.createElement('iframe');
+      frame.id = 'game-frame';
+      frame.title = T('Тёмный след — игра', 'Dark Trace — game', 'Темний слід — гра');
+      frame.addEventListener('load', () => prepareEmbeddedGame(frame));
+      gameFrame = frame;
+      gameLaunchKey = key;
+      frame.src = GAME + '/?' + p.toString();
+      const loader = document.createElement('div');
+      loader.className = 'game-loading';
+      loader.setAttribute('role', 'status');
+      loader.innerHTML = '<span class="loading-dot" aria-hidden="true"></span><span>' + T('Загрузка игры…', 'Loading game…', 'Завантаження гри…') + '</span>';
+      $('#game-screen').replaceChildren(loader, frame);
+    }
+    syncEmbeddedLanguage();
   }
 
   function playLink(season = 0, label = '', cls = 'btn', withIcon = true) {
@@ -370,7 +446,7 @@
         '<h1>' + T('ТЁМНЫЙ <span>СЛЕД</span>', 'DARK <span>TRACE</span>', 'ТЕМНИЙ <span>СЛІД</span>') + '</h1>' +
         '<p class="hero-sub">' + T('Пять городов. Пять сезонов. Одна тайна.', 'Five cities. Five seasons. One mystery.', 'П’ять міст. П’ять сезонів. Одна таємниця.') + '</p>' +
         '<div class="actions">' +
-          playLink(firstSeason() + 1, T('Играть', 'Play', 'Грати')) +
+          playLink(0, T('Играть', 'Play', 'Грати')) +
           '<a class="btn secondary" href="#how">' + esc(titles[4][lang]) + '</a>' +
         '</div>' +
       '</div>' +
@@ -557,7 +633,7 @@
           '</div>' +
         '</div>' +
       '</section>' +
-      '<div class="actions">' + playLink(firstSeason() + 1, T('Начать расследование', 'Start investigation', 'Почати розслідування')) + '</div>' +
+      '<div class="actions">' + playLink(0, T('Начать расследование', 'Start investigation', 'Почати розслідування')) + '</div>' +
     '</section>';
   }
 
@@ -635,7 +711,7 @@
           '<div class="platform-icon">' + icons.globe + '</div>' +
           '<h2>' + T('Играть в браузере', 'Play in browser', 'Грати в браузері') + '</h2>' +
           '<p>' + T('Полная история доступна без установки. Сохранения находятся в вашем браузере.', 'The full story is available without installation. Saves stay in your browser.', 'Повна історія доступна без встановлення. Збереження знаходяться у вашому браузері.') + '</p>' +
-          playLink(firstSeason() + 1, T('Открыть игру', 'Open game', 'Відкрити гру')) +
+          playLink(0, T('Открыть игру', 'Open game', 'Відкрити гру')) +
         '</article>' +
         '<article class="panel">' +
           '<div class="platform-icon">' + icons.desktop + '</div>' +
@@ -659,7 +735,7 @@
           '<h2>' + T('Пять городов. Одна тайна.', 'Five cities. One mystery.', 'П’ять міст. Одна таємниця.') + '</h2>' +
           '<p>' + T('История начинается в Никополе, где независимые на первый взгляд расследования постепенно складываются в единую цепь. Игрок исследует локации, проверяет версии и сопоставляет улики.', 'The story begins in Nikopol, where seemingly independent investigations gradually form a single chain. Players explore locations, test theories and connect evidence.', 'Історія починається в Нікополі, де на перший погляд незалежні розслідування поступово складаються в єдиний ланцюг. Гравець досліджує локації, перевіряє версії та зіставляє докази.') + '</p>' +
           '<p class="credits">' + T('Авторская концепция — SizerS. Проект создан как фанатская вымышленная история, не связанная с владельцами упомянутых франшиз.', 'Original project concept — SizerS. An unofficial fictional fan project, not affiliated with the owners of referenced franchises.', 'Авторська концепція — SizerS. Проєкт створено як неофіційну вигадану фанатську історію, не пов’язану з власниками згаданих франшиз.') + '</p>' +
-          playLink(firstSeason() + 1, T('Играть', 'Play', 'Грати')) +
+          playLink(0, T('Играть', 'Play', 'Грати')) +
         '</div>' +
         '<div class="about-media">' +
           '<img src="assets/man-banner.webp" alt="' + T('Нуарная иллюстрация города', 'Noir city illustration', 'Нуарна ілюстрація міста') + '">' +
@@ -767,8 +843,9 @@
     $('#logo-main').textContent = T('ТЁМНЫЙ', 'DARK', 'ТЕМНИЙ');
     $('#logo-gold').textContent = T('СЛЕД', 'TRACE', 'СЛІД');
 
-    $('#nav').innerHTML = tabs.map((t, i) =>
-      '<a href="#' + t + '"' + (currentPage === t ? ' aria-current="page"' : '') + '>' + tr(titles[i]) + '</a>'
+    const navOrder = ['home', 'game', 'seasons', 'characters', 'archive', 'how', 'download', 'about'];
+    $('#nav').innerHTML = navOrder.map(t =>
+      '<a href="#' + t + '"' + (currentPage === t ? ' aria-current="page"' : '') + '>' + tr(titles[tabs.indexOf(t)]) + '</a>'
     ).join('');
 
     document.querySelectorAll('[data-language]').forEach(b =>
@@ -776,11 +853,24 @@
     );
 
     const content = $('#content');
-    content.innerHTML = views[currentPage]();
-    if (animate) {
-      content.classList.remove('view-enter');
-      void content.offsetWidth;
-      content.classList.add('view-enter');
+    const playing = currentPage === 'game';
+    document.body.classList.toggle('game-open', playing);
+    content.hidden = playing;
+    $('#game-screen').hidden = !playing;
+    $('#footer').hidden = playing;
+
+    if (playing) {
+      content.innerHTML = '';
+      showEmbeddedGame();
+    } else {
+      content.innerHTML = views[currentPage]();
+      if (animate) {
+        content.classList.remove('view-enter');
+        void content.offsetWidth;
+        content.classList.add('view-enter');
+      }
+      // Keep the frame alive while other portal sections are displayed.
+      syncEmbeddedLanguage();
     }
 
     $('#footer').className = 'footer';
@@ -794,6 +884,7 @@
 
   function pageChange(next) {
     currentPage = next;
+    applySnapshot(false);
     closeMenu();
     render(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -814,13 +905,8 @@
   }, { passive: true });
 
   window.addEventListener('hashchange', () => {
-    if (location.hash.includes('dt=')) {
-      consumeHash();
-      pageChange(currentPage);
-    } else {
-      const t = location.hash.substring(1);
-      pageChange(tabs.includes(t) ? t : 'home');
-    }
+    consumeHash();
+    pageChange(currentPage);
   });
 
   document.addEventListener('keydown', e => {
@@ -828,6 +914,12 @@
   });
 
   document.addEventListener('click', e => {
+    if (e.target.closest('.skip')) {
+      e.preventDefault();
+      $(currentPage === 'game' ? '#game-screen' : '#content').focus();
+      return;
+    }
+    if (e.target.closest('#nav a')) closeMenu();
     const langBtn = e.target.closest('[data-language]');
     if (langBtn) {
       const resume = $('#guide-video')?.currentTime || 0;
