@@ -323,7 +323,37 @@
       if (doc && doc.head && !doc.getElementById('dt-embedded-style')) {
         const style = doc.createElement('style');
         style.id = 'dt-embedded-style';
-        style.textContent = 'html{background:#091216;min-height:100%}html body{min-height:100vh;min-height:100dvh;background-attachment:scroll}main>header{display:none!important}#official-portal-link,#official-portal-link+br{display:none!important}';
+        // Share the portal's rainy city backdrop, without affecting the game UI.
+        style.textContent = `
+          html {
+            min-height: 100%;
+            color-scheme: dark;
+            scrollbar-color: #526064 #091216;
+            background-color: #091216;
+          }
+          html::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(5,14,18,.30), rgba(5,14,18,.68)),
+              url("../assets/man-banner.webp") center center / cover no-repeat;
+          }
+          html body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: transparent !important;
+          }
+          main > nav, #seriesRoot .series-nav {
+            background: #0a151a;
+          }
+          main > header { display: none !important; }
+          #official-portal-link, #official-portal-link + br { display: none !important; }
+          @media (max-width: 560px) {
+            html::before { background-position: center, 62% center; }
+          }
+        `;
         doc.head.appendChild(style);
       }
     } catch {}
