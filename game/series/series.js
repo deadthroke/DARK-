@@ -163,9 +163,13 @@ function makeTraceAudio(){
  document.addEventListener('visibilitychange',refresh);window.addEventListener('pagehide',()=>{if(ctx)ctx.suspend().catch(()=>{})});
  try{if(parent!==window){parent.addEventListener('hashchange',()=>setTimeout(refresh,0));if(window.frameElement){const holder=window.frameElement.parentElement;new MutationObserver(refresh).observe(holder,{attributes:true,attributeFilter:['hidden']});}}}catch{}
  labels();
- return {season:n=>{wanted=Math.max(1,Math.min(5,Number(n)||1));reconcile()},effect,labels};
+ return {season:n=>{wanted=Math.max(1,Math.min(5,Number(n)||1));reconcile()},effect,labels,
+ preferences:()=>({...cfg}),setEnabled(v){cfg.enabled=!!v;save();labels();if(cfg.enabled)unlock();else refresh()},
+ setVolume(k,v){if(!['music','ambience','effects'].includes(k)||!Number.isFinite(v))return;cfg[k]=Math.max(0,Math.min(1,v));if(buses)buses[k].gain.setTargetAtTime(cfg[k],ctx.currentTime,.025);save();labels()}
+ };
 }
 const traceAudio=makeTraceAudio();
+let traceProfile;
 
 function wide(){
  tab=-1;c.style.display='none';n.style.display='none';root.hidden=false;main.classList.add('series-wide');
@@ -199,7 +203,7 @@ epilogue=function(){oldEpilogue();if(files[10]?.won){
 }};
 switchLang=function(v){
  oldSwitch(v);
- traceAudio.labels();updateAtlasCaption();
+ traceAudio.labels();updateAtlasCaption();traceProfile?.language();
  if(!root.hidden){feedback='';labMsg='';archiveMsg='';render(false)}
 };
 function showSeries(msg=''){
@@ -480,19 +484,203 @@ const M={
  },
  zoom:d=>{zoomM=Math.max(1,Math.min(2.6,zoomM+d));setZoom()},resetMap:()=>{zoomM=1;panX=0;panY=0;setZoom()}
 };
-// Sound feedback follows the actual game state, never a guessed answer.
-const previousRead=read,previousPair=pair,previousGo=go,previousJudge=judge,previousCloseCase=closeCase;
-read=function(i,b){const before=s,seenBefore=before.seen.length;const r=previousRead(i,b);if(s===before&&s.seen.length>seenBefore)traceAudio.effect('evidence');return r};
-pair=function(i){const selectedBefore=pick,k=selectedBefore>=0?[selectedBefore,i].sort((a,b)=>a-b).join('-'):null,known=k&&s.pairs.includes(k),countBefore=s.pairs.length;const r=previousPair(i);if(selectedBefore>=0&&selectedBefore!==i&&!known)traceAudio.effect(s.pairs.length>countBefore?'correct':'wrong');return r};
+// The profile derives achievements from existing saves. Statistics and backup
+// metadata use independent versioned keys; previews never affect real progress.
+function makeTraceProfile(){
+ const keys=['nikopolSeason1b','darkTraceMiami1','darkTraceCalifornia1','darkTraceChicago1','darkTraceManchester1'];
+ const statsKey='darkTracePlayerStats1',audioKey='darkTraceAudioSettings1',backupKey='darkTracePreviousSave1',format='dark-trace-save';
+ const lists=[null,MIAMI,CALIFORNIA,CHICAGO,MANCHESTER];
+ const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+ const natural=n=>integer(n,0,Number.MAX_SAFE_INTEGER)?n:0;
+ const validLast=x=>x&&integer(x.season,1,5)&&integer(x.case,0,10)?{season:x.season,case:x.case}:null;
+ const normalizeStats=a=>({seconds:natural(a?.seconds),wrongLinks:natural(a?.wrongLinks),wrongVersions:natural(a?.wrongVersions),lastCase:validLast(a?.lastCase)});
+ function get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
+ let stats=normalizeStats(get(statsKey)),lastTick=Date.now(),lastAction=lastTick,ms=0,lastPersist=lastTick,dirty=false,replacing=false,tabName='settings',msg='',messageBad=false;
+ const normalCases=()=>[files,progress.cases,calProgress.cases,chiProgress.cases,manProgress.cases];
+ function summarize(seasons=normalCases()){
+  return {clues:seasons.reduce((n,a)=>n+a.reduce((v,c)=>v+new Set(c.seen).size,0),0),pairs:seasons.reduce((n,a)=>n+a.reduce((v,c)=>v+new Set(c.pairs).size,0),0),solved:seasons.flat().filter(c=>c.won).length,finished:seasons.map(a=>a.length===11&&a.every(c=>c.won)),seasonCounts:seasons.map(a=>a.filter(c=>c.won).length)};
+ }
+ const cityNames=()=>[t('Никополь','Nikopol','Нікополь'),t('Майами','Miami','Маямі'),t('Калифорния','California','Каліфорнія'),t('Чикаго','Chicago','Чикаго'),t('Манчестер','Manchester','Манчестер')];
+ function awards(q){
+  return [
+   ['clue1','⌕',t('Первый след','First trace','Перший слід'),t('Найдите первую улику','Find your first clue','Знайдіть перший доказ'),q.clues,1],
+   ['clue25','⌕',t('Внимание к деталям','Eye for detail','Увага до деталей'),t('Найдите 25 улик','Find 25 clues','Знайдіть 25 доказів'),q.clues,25],
+   ['clue100','⌕',t('Ничто не ускользнёт','Nothing escapes you','Ніщо не вислизне'),t('Найдите 100 улик','Find 100 clues','Знайдіть 100 доказів'),q.clues,100],
+   ['pair1','◇',t('Красная нить','Red thread','Червона нитка'),t('Подтвердите первую связь','Confirm your first connection','Підтвердьте перший зв’язок'),q.pairs,1],
+   ['pair10','◇',t('Логика безупречна','Flawless logic','Бездоганна логіка'),t('Подтвердите 10 связей','Confirm 10 connections','Підтвердьте 10 зв’язків'),q.pairs,10],
+   ['pair50','◇',t('Мастер дедукции','Master of deduction','Майстер дедукції'),t('Подтвердите 50 связей','Confirm 50 connections','Підтвердьте 50 зв’язків'),q.pairs,50],
+   ['case1','✓',t('Первое дело','First case','Перша справа'),t('Раскройте первое дело','Solve your first case','Розкрийте першу справу'),q.solved,1],
+   ['case5','✓',t('По горячим следам','On the trail','По гарячих слідах'),t('Раскройте 5 дел','Solve 5 cases','Розкрийте 5 справ'),q.solved,5],
+   ['case25','✓',t('Опытный детектив','Seasoned detective','Досвідчений детектив'),t('Раскройте 25 дел','Solve 25 cases','Розкрийте 25 справ'),q.solved,25],
+   ...cityNames().map((name,i)=>['season'+i,'✦',name,t('Завершите сезон','Finish the season','Завершіть сезон'),q.seasonCounts[i],11]),
+   ['all','★',t('Тёмный след','Dark Trace','Темний слід'),t('Раскройте все 55 дел','Solve all 55 cases','Розкрийте всі 55 справ'),q.solved,55]
+  ];
+ }
+ let unlocked=new Set(testMode?[]:awards(summarize()).filter(a=>a[4]>=a[5]).map(a=>a[0]));
+ const toolbar=document.getElementById('dtAudioSettings');
+ const launch=document.createElement('button');launch.type='button';launch.className='dt-profile-launch';toolbar.append(launch);
+ const dialog=document.createElement('dialog');dialog.className='dt-profile';dialog.id='dtPlayerProfile';dialog.setAttribute('aria-labelledby','dtProfileTitle');document.body.append(dialog);
+ const toast=document.createElement('div');toast.className='dt-profile-toast';toast.hidden=true;toast.setAttribute('role','status');document.body.append(toast);
+ let toastTimer;
+ function notify(a){toast.textContent=t('Достижение открыто: ','Achievement unlocked: ','Досягнення відкрито: ')+a[2];toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500)}
+ function flush(){
+  if(testMode||replacing||!dirty)return;
+  try{localStorage.setItem(statsKey,JSON.stringify(stats));dirty=false;lastPersist=Date.now()}catch{}
+ }
+ function playing(){
+  if(testMode||replacing||replay||dialog.open||document.hidden)return false;
+  if(!(mode==='case'||mode==='original'&&tab>=0))return false;
+  try{if(parent!==window&&(window.frameElement?.closest('[hidden]')||parent.location.hash&&!/^#game(?:\?|$)/.test(parent.location.hash)))return false}catch{}
+  return true;
+ }
+ function tick(){
+  const now=Date.now(),delta=Math.min(Math.max(now-lastTick,0),1500);lastTick=now;
+  if(playing()&&now-lastAction<90000){ms+=delta;if(ms>=1000){stats.seconds+=Math.floor(ms/1000);ms%=1000;dirty=true}}
+  if(now-lastPersist>=15000)flush();
+ }
+ const timer=setInterval(tick,1000);
+ function touch(){tick();lastAction=Date.now()}
+ document.addEventListener('pointerdown',touch,{capture:true,passive:true});
+ document.addEventListener('keydown',touch,{capture:true});
+ document.addEventListener('visibilitychange',()=>{tick();flush()});
+ window.addEventListener('pagehide',()=>{tick();flush()});
+ function visit(season,cas){if(testMode||replay||replacing)return;stats.lastCase={season,case:cas};dirty=true;touch();flush();changed()}
+ function error(kind){if(testMode||replay||replacing)return;stats[kind]++;dirty=true;flush()}
+ function changed(){
+  if(testMode||replay||replacing)return;
+  for(const a of awards(summarize()))if(a[4]>=a[5]&&!unlocked.has(a[0])){unlocked.add(a[0]);notify(a)}
+ }
+ function languageUpdate(){launch.textContent=t('Профиль детектива','Detective profile','Профіль детектива');launch.setAttribute('aria-haspopup','dialog');if(dialog.open)renderPanel()}
+ const labels=()=>({settings:t('Настройки','Settings','Налаштування'),achievements:t('Достижения','Achievements','Досягнення'),stats:t('Статистика','Statistics','Статистика'),saves:t('Сохранения','Save files','Збереження')});
+ function fullscreenDocument(){try{if(parent!==window&&parent.document.documentElement)return parent.document}catch{}return document}
+ function fullscreenActive(){const d=fullscreenDocument();return !!(d.fullscreenElement||d.webkitFullscreenElement||document.fullscreenElement)}
+ async function toggleFullscreen(){
+  const d=fullscreenDocument(),e=d.documentElement;
+  try{if(fullscreenActive()){const end=d.exitFullscreen||d.webkitExitFullscreen;if(!end)throw Error();await end.call(d)}else{const start=e.requestFullscreen||e.webkitRequestFullscreen;if(!start)throw Error();await start.call(e)}setMessage('')}
+  catch{setMessage(t('Браузер не поддерживает полноэкранный режим. На ПК попробуйте F11.','Fullscreen is unavailable. On a PC, try F11.','Браузер не підтримує повноекранний режим. На ПК спробуйте F11.'),true)}
+ }
+ function exportData(){
+  tick();flush();
+  return {format,version:1,createdAt:new Date().toISOString(),seasons:JSON.parse(JSON.stringify([files,progress,calProgress,chiProgress,manProgress])),statistics:{...stats},audio:traceAudio.preferences()};
+ }
+ // Accept only canonical save objects, indices, links and fields. No imported HTML,
+ // storage keys, prototype fields, or unrelated browser settings are applied.
+ function validate(data){
+  if(!data||data.format!==format||data.version!==1||!Array.isArray(data.seasons)||data.seasons.length!==5)throw Error('format');
+  const check=v=>{if(!v)throw Error('invalid save')};
+  const indexArray=(arr,n)=>{check(Array.isArray(arr)&&arr.length<=n&&arr.every(i=>integer(i,0,n-1)));return [...new Set(arr)]};
+  function caseEntry(c,i,season){
+   check(c&&typeof c==='object'&&typeof c.won==='boolean'&&typeof c.notes==='string'&&c.notes.length<=200000);
+   const m=lists[season]?.[i],n=m?m.evidence.length:i===0?16:i===10?13:11;
+   let links;
+   if(m)links=Object.keys(m.pairs);else if(i===0)links=Object.keys(old[2]);else if(i===10)links=['0-11','1-6','2-7','3-8','4-9','5-10','3-12'];else{const order=[[7,11,9,13],[11,9,7,13],[13,9,11,7]][i%3];links=[...([7,11].map(x=>[order.indexOf(x)+3,order.indexOf(x+2)+3].sort().join('-'))),'9-10']}
+   check(Array.isArray(c.pairs)&&c.pairs.length<=links.length&&c.pairs.every(k=>typeof k==='string'&&links.includes(k)));
+   const common={seen:indexArray(c.seen,n),pairs:[...new Set(c.pairs)],notes:c.notes,won:c.won};
+   if(!m){check(integer(c.end,0,4));return {...common,end:c.end,...(i===10?{edition:4}:{})}}
+   check(integer(c.ending,0,3)&&integer(c.hero,0,4)&&c.answers&&['suspect','motive','rescue','policy'].every(k=>integer(c.answers[k],-1,100)));
+   return {...common,ending:c.ending,hero:c.hero,answers:Object.fromEntries(['suspect','motive','rescue','policy'].map(k=>[k,c.answers[k]])),follow:indexArray(c.follow,n)};
+  }
+  const seasons=data.seasons.map((p,season)=>{
+   const a=season?p?.cases:p;check(Array.isArray(a)&&a.length===11);
+   const values=a.map((c,i)=>caseEntry(c,i,season));
+   if(!season)return values;
+   check(integer(p.current,0,10)&&typeof p.visited==='boolean');return {cases:values,current:p.current,visited:p.visited};
+  });
+  const a=data.audio;check(a&&typeof a.enabled==='boolean'&&['music','ambience','effects'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<=1));
+  const q=data.statistics;check(q&&['seconds','wrongLinks','wrongVersions'].every(k=>integer(q[k],0,Number.MAX_SAFE_INTEGER))&&(!q.lastCase||validLast(q.lastCase)));
+  return {format,version:1,createdAt:typeof data.createdAt==='string'?data.createdAt:'',seasons,statistics:normalizeStats(q),audio:{enabled:a.enabled,music:a.music,ambience:a.ambience,effects:a.effects}};
+ }
+ function setMessage(s,bad=false){msg=s;messageBad=bad;const status=dialog.querySelector('.dt-profile-message');if(status){status.textContent=msg;status.classList.toggle('bad',bad)}}
+ function download(){
+  if(testMode)return;
+  try{const data=exportData();validate(data);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='DarkTrace_Save_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);setMessage(t('Копия сохранения скачана.','Save file downloaded.','Копію збереження завантажено.'))}
+  catch{setMessage(t('Не удалось создать копию сохранения.','Could not create a save file.','Не вдалося створити копію збереження.'),true)}
+ }
+ function restore(data){
+  if(testMode||replacing)return;
+  let p;try{p=validate(data)}catch{setMessage(t('Файл повреждён или несовместим. Прогресс не изменён.','Invalid or incompatible file. Progress is unchanged.','Файл пошкоджений або несумісний. Прогрес не змінено.'),true);return}
+  const total=p.seasons.reduce((n,a,i)=>n+(i?a.cases:a).filter(c=>c.won).length,0);
+  if(!window.confirm(t('Заменить текущий прогресс ('+summarize().solved+'/55) копией ('+total+'/55)? Предыдущий прогресс останется в резерве.','Replace current progress ('+summarize().solved+'/55) with this save ('+total+'/55)? Your previous progress will be backed up.','Замінити поточний прогрес ('+summarize().solved+'/55) копією ('+total+'/55)? Попередній прогрес залишиться в резерві.')))return;
+  const previous=exportData(),all=[...keys,statsKey,audioKey,backupKey],prior=new Map();
+  try{
+   // Validate the current backup too before replacing any key.
+   validate(previous);
+   for(const k of all)prior.set(k,localStorage.getItem(k));
+   localStorage.setItem(backupKey,JSON.stringify(previous));
+   keys.forEach((k,i)=>localStorage.setItem(k,JSON.stringify(p.seasons[i])));
+   localStorage.setItem(statsKey,JSON.stringify(p.statistics));localStorage.setItem(audioKey,JSON.stringify(p.audio));
+  }catch{
+   for(const [k,v] of prior)try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}
+   setMessage(t('Восстановить сохранение не удалось. Проверьте свободное место и разрешения браузера.','Could not restore the save. Check storage space and browser permissions.','Не вдалося відновити збереження. Перевірте вільне місце й дозволи браузера.'),true);return;
+  }
+  replacing=true;location.reload();
+ }
+ async function importFile(file){if(!file||testMode)return;try{if(file.size>8*1024*1024)throw Error();restore(JSON.parse(await file.text()))}catch{setMessage(t('Файл повреждён или несовместим. Прогресс не изменён.','Invalid or incompatible file. Progress is unchanged.','Файл пошкоджений або несумісний. Прогрес не змінено.'),true)}}
+ function renderPanel(){
+  const l=labels(),cfg=traceAudio.preferences(),q=testMode?null:summarize();
+  const section=html=>'<div class="dt-profile-body">'+html+'</div>';
+  let body='';
+  if(tabName==='settings'){
+   body='<div class="dt-profile-setting"><span>'+t('Звук игры','Game audio','Звук гри')+'</span><button data-p-action="sound" aria-pressed="'+cfg.enabled+'">'+(cfg.enabled?t('Включён','On','Увімкнено'):t('Выключен','Off','Вимкнено'))+'</button></div>'+
+    [['music',t('Музыка','Music','Музика')],['ambience',t('Окружение','Ambience','Оточення')],['effects',t('Звуковые эффекты','Sound effects','Звукові ефекти')]].map(([k,name])=>'<label class="dt-profile-volume"><span>'+name+'</span><input type="range" min="0" max="100" data-p-volume="'+k+'" value="'+Math.round(cfg[k]*100)+'"><output>'+Math.round(cfg[k]*100)+'%</output></label>').join('')+
+    '<div class="dt-profile-setting"><span>'+t('Полноэкранный режим','Fullscreen','Повноекранний режим')+'</span><button data-p-action="fullscreen">'+(fullscreenActive()?t('Выйти','Exit','Вийти'):t('На весь экран','Enter fullscreen','На весь екран'))+'</button></div>';
+  }else if(testMode){body='<p class="dim">'+t('Это демонстрационный режим. Профиль, достижения и перенос сохранений доступны в обычной игре.','This is a preview. Your profile, achievements and save transfers are available in the normal game.','Це демонстраційний режим. Профіль, досягнення й перенесення збережень доступні у звичайній грі.')+'</p>'}
+  else if(tabName==='achievements'){
+   const a=awards(q),n=a.filter(r=>r[4]>=r[5]).length;
+   body='<div class="dt-profile-caption">'+t('Открыто','Unlocked','Відкрито')+' '+n+' / '+a.length+'</div><progress value="'+n+'" max="'+a.length+'"></progress><div class="dt-awards">'+a.map(r=>{const done=r[4]>=r[5];return '<article class="dt-award '+(done?'earned':'')+'"><div class="dt-award-icon" aria-hidden="true">'+(done?r[1]:'◇')+'</div><div><b>'+esc(r[2])+'</b><p>'+esc(r[3])+'</p><small>'+Math.min(r[4],r[5])+' / '+r[5]+' · '+(done?t('Открыто','Unlocked','Відкрито'):t('Закрыто','Locked','Закрито'))+'</small></div></article>'}).join('')+'</div>';
+  }else if(tabName==='stats'){
+   const time=Math.floor(stats.seconds/3600)+t(' ч ',' h ',' год ')+Math.floor(stats.seconds%3600/60)+t(' мин',' min',' хв');
+   const rows=[[t('Время расследований','Investigation time','Час розслідувань'),time],[t('Дела раскрыты','Cases solved','Справ розкрито'),q.solved+' / 55'],[t('Сезоны завершены','Seasons completed','Сезонів завершено'),q.finished.filter(Boolean).length+' / 5'],[t('Улики найдены','Clues discovered','Доказів знайдено'),q.clues],[t('Связи подтверждены','Connections proven','Зв’язків підтверджено'),q.pairs],[t('Ошибочные связи','Incorrect connections','Помилкових зв’язків'),stats.wrongLinks],[t('Ошибочные версии','Incorrect verdicts','Помилкових версій'),stats.wrongVersions]];
+   body='<div class="dt-stat-grid">'+rows.map(([a,b])=>'<article><small>'+a+'</small><strong>'+b+'</strong></article>').join('')+'</div><p class="dim">'+t('Время и ошибки учитываются с момента этого обновления. Время в меню и длинные паузы не учитываются.','Time and errors are tracked from this update. Menus and long idle periods are excluded.','Час і помилки враховуються з моменту цього оновлення. Час у меню та тривалі паузи не враховуються.')+'</p>';
+  }else{
+   body='<div class="dt-save-info"><b>'+t('Автосохранение','Autosave','Автозбереження')+'</b><span>'+q.solved+' / 55 '+t('дел раскрыто','cases solved','справ розкрито')+'</span><p>'+t('Улики, связи, блокнот и завершённые дела сохраняются в этом браузере. Скачайте файл для переноса на другое устройство.','Clues, connections, notes and completed cases are saved in this browser. Download a file to transfer progress to another device.','Докази, зв’язки, нотатки й завершені справи зберігаються в цьому браузері. Завантажте файл для перенесення на інший пристрій.')+'</p></div>'+
+    (stats.lastCase?'<button class="dt-primary" data-p-action="continue">'+t('Продолжить расследование','Continue investigation','Продовжити розслідування')+' · '+esc(cityNames()[stats.lastCase.season-1])+' '+String(stats.lastCase.case+1).padStart(2,'0')+'</button>':'')+
+    '<div class="dt-save-actions"><button data-p-action="download">'+t('Скачать сохранение','Download save','Завантажити збереження')+'</button><button data-p-action="import">'+t('Загрузить сохранение','Import save','Імпортувати збереження')+'</button><input type="file" accept=".json,application/json" hidden data-p-file></div>'+
+    '<button data-p-action="restore" '+(get(backupKey)?'':'disabled')+'>'+t('Восстановить предыдущую копию','Restore previous backup','Відновити попередню копію')+'</button><p class="dim">'+t('Импорт заменяет текущий прогресс после подтверждения. Предыдущая копия сохраняется автоматически.','Import replaces current progress after confirmation. Your previous save is backed up automatically.','Імпорт замінює поточний прогрес після підтвердження. Попередня копія зберігається автоматично.')+'</p>';
+  }
+  dialog.innerHTML='<div class="dt-profile-head"><h2 id="dtProfileTitle">'+t('Профиль детектива','Detective profile','Профіль детектива')+'</h2><button type="button" data-p-action="close" aria-label="'+t('Закрыть','Close','Закрити')+'">×</button></div><div class="dt-profile-tabs" role="tablist">'+Object.entries(l).map(([k,v])=>'<button type="button" role="tab" aria-selected="'+(k===tabName)+'" data-p-tab="'+k+'">'+v+'</button>').join('')+'</div>'+section(body)+'<div class="dt-profile-message '+(messageBad?'bad':'')+'" role="status">'+esc(msg)+'</div>';
+ }
+ function close(){dialog.close();launch.focus()}
+ function open(){tick();flush();msg='';messageBad=false;renderPanel();if(!dialog.open)dialog.showModal()}
+ launch.addEventListener('click',open);
+ dialog.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pTab){tabName=b.dataset.pTab;msg='';messageBad=false;renderPanel();dialog.querySelector('[data-p-tab="'+tabName+'"]')?.focus();return}
+  switch(b.dataset.pAction){
+   case 'close':close();break;
+   case 'sound':traceAudio.setEnabled(!traceAudio.preferences().enabled);renderPanel();break;
+   case 'fullscreen':toggleFullscreen().then(renderPanel);break;
+   case 'download':download();break;
+   case 'import':dialog.querySelector('[data-p-file]').click();break;
+   case 'restore':restore(get(backupKey));break;
+   case 'continue':{const a=stats.lastCase;if(!a)break;close();if(a.season===1){M.original();enter(a.case)}else{[null,null,M.miami,M.california,M.chicago,M.manchester][a.season]();if(activeSeason===a.season)M.open(a.case)}break}
+  }
+ });
+ dialog.addEventListener('input',e=>{const k=e.target.dataset.pVolume;if(k){traceAudio.setVolume(k,Number(e.target.value)/100);e.target.nextElementSibling.textContent=e.target.value+'%'}});
+ dialog.addEventListener('change',e=>{if(e.target.hasAttribute('data-p-file')){const file=e.target.files[0];e.target.value='';importFile(file)}});
+ dialog.addEventListener('close',()=>{lastTick=Date.now();lastAction=lastTick});
+ const fd=fullscreenDocument();fd.addEventListener('fullscreenchange',()=>{if(dialog.open&&tabName==='settings')renderPanel()});
+ languageUpdate();
+ return {visit,error,changed,language:languageUpdate};
+}
+
+traceProfile=makeTraceProfile();
+// Sound and profile feedback follow actual game state, never a guessed answer.
+const previousRead=read,previousPair=pair,previousGo=go,previousJudge=judge,previousCloseCase=closeCase,previousEnter=enter;
+enter=function(i){const r=previousEnter(i);if(mode==='original'&&idx===i&&tab>=0)traceProfile.visit(1,idx);return r};
+read=function(i,b){const before=s,seenBefore=before.seen.length;const r=previousRead(i,b);if(s===before&&s.seen.length>seenBefore){traceAudio.effect('evidence');traceProfile.changed()}return r};
+pair=function(i){const selectedBefore=pick,k=selectedBefore>=0?[selectedBefore,i].sort((a,b)=>a-b).join('-'):null,known=k&&s.pairs.includes(k),countBefore=s.pairs.length;const r=previousPair(i);if(selectedBefore>=0&&selectedBefore!==i&&!known){const correct=s.pairs.length>countBefore;traceAudio.effect(correct?'correct':'wrong');if(correct)traceProfile.changed();else traceProfile.error('wrongLinks')}return r};
 go=function(i){const r=previousGo(i);if(i===1)traceAudio.effect('dossier');return r};
-function reportSound(fn){return function(){const before=s.end||0,w=s.won;const r=fn.apply(this,arguments);if(!w&&s.won)traceAudio.effect('solved');else if(s.end&&s.end<3&&s.end!==before)traceAudio.effect('wrong');return r}}
-judge=reportSound(previousJudge);closeCase=reportSound(previousCloseCase);
-const laterRead=M.read,laterPair=M.pair,laterGo=M.go,laterSubmit=M.submit,laterChallenge=M.challenge,laterLab=M.lab;
-M.read=function(i,b){const old=state().seen.length;const r=laterRead(i,b);if(state().seen.length>old)traceAudio.effect('evidence');return r};
-M.pair=function(i){const a=selected,valid=seen(i),k=a>=0?[a,i].sort((x,y)=>x-y).join('-'):null,known=k&&state().pairs.includes(k),old=state().pairs.length;const r=laterPair(i);if(valid&&a>=0&&a!==i&&!known)traceAudio.effect(state().pairs.length>old?'correct':'wrong');return r};
+function reportSound(fn,complete){return function(){const w=s.won,ready=complete();const r=fn.apply(this,arguments);if(!w&&s.won){traceAudio.effect('solved');traceProfile.changed()}else if(ready&&s.end>0&&s.end<3){traceAudio.effect('wrong');traceProfile.error('wrongVersions')}return r}}
+judge=reportSound(previousJudge,()=>{const last=idx===10,req=last?['0-11','1-6','2-7','3-8','4-9','5-10','3-12']:Object.keys(links).filter(k=>k!=='9-10');return !!(choice[0]&&choice[1]&&(!last||choice[2]&&choice[3]&&choice[4])&&(last||[0,1,2].every(has))&&req.every(k=>s.pairs.includes(k)))});
+closeCase=reportSound(previousCloseCase,()=>!choice.includes(0)&&[1,2,5].every(has));
+const laterRead=M.read,laterPair=M.pair,laterGo=M.go,laterSubmit=M.submit,laterChallenge=M.challenge,laterLab=M.lab,laterOpen=M.open;
+M.open=function(i){const r=laterOpen(i);if(mode==='case'&&j===i)traceProfile.visit(activeSeason,j);return r};
+M.read=function(i,b){const old=state().seen.length;const r=laterRead(i,b);if(state().seen.length>old){traceAudio.effect('evidence');traceProfile.changed()}return r};
+M.pair=function(i){const a=selected,valid=seen(i),k=a>=0?[a,i].sort((x,y)=>x-y).join('-'):null,known=k&&state().pairs.includes(k),old=state().pairs.length;const r=laterPair(i);if(valid&&a>=0&&a!==i&&!known){const correct=state().pairs.length>old;traceAudio.effect(correct?'correct':'wrong');if(correct)traceProfile.changed();else traceProfile.error('wrongLinks')}return r};
 M.go=function(i){const r=laterGo(i);if(i===1)traceAudio.effect('dossier');return r};
-M.submit=function(){const won=state().won;const r=laterSubmit();if(!won&&state().won)traceAudio.effect('solved');else if(!state().won)traceAudio.effect('wrong');return r};
-for(const [k,fn] of [['challenge',laterChallenge],['lab',laterLab]])M[k]=function(){const count=state().seen.length;const r=fn.apply(this,arguments);if(state().seen.length>count)traceAudio.effect('evidence');return r};
+M.submit=function(){const won=state().won;const r=laterSubmit();if(!won&&state().won){traceAudio.effect('solved');traceProfile.changed()}else if(feedback.includes('class="response no"')){traceAudio.effect('wrong');traceProfile.error('wrongVersions')}else if(!state().won)traceAudio.effect('wrong');return r};
+for(const [k,fn] of [['challenge',laterChallenge],['lab',laterLab]])M[k]=function(){const count=state().seen.length;const r=fn.apply(this,arguments);if(state().seen.length>count){traceAudio.effect('evidence');traceProfile.changed()}return r};
 
 window.M=M;
 window.addEventListener('resize',drawM);

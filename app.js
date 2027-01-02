@@ -374,6 +374,8 @@
       if (request.cas) p.set('case', String(request.cas));
       const frame = document.createElement('iframe');
       frame.id = 'game-frame';
+      frame.allowFullscreen = true;
+      frame.setAttribute('allow', 'fullscreen');
       frame.title = T('Тёмный след — игра', 'Dark Trace — game', 'Темний слід — гра');
       frame.addEventListener('load', () => prepareEmbeddedGame(frame));
       gameFrame = frame;

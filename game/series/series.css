@@ -356,3 +356,43 @@ main .face {
 .dt-audio-sliders label{display:grid;grid-template-columns:1fr 42px;gap:5px 10px;margin:0;font:13px/1.3 system-ui}
 .dt-audio-sliders label>span{grid-column:1;grid-row:1}.dt-audio-sliders input{grid-column:1/-1;grid-row:2;width:100%;margin:0;accent-color:#edb86e;cursor:pointer}.dt-audio-sliders output{grid-column:2;grid-row:1;text-align:right;color:#eab574}
 @media(max-width:480px){.dt-audio{justify-content:flex-start}.dt-audio-sliders{min-width:185px}.dt-audio button,.dt-audio summary{padding:8px 10px}}
+
+/* Detective profile – fits both the standalone game and the portal iframe. */
+.dt-audio .dt-profile-launch{margin-inline-start:auto;border-color:#9e8052;color:#edbb72}
+.dt-profile{width:min(740px,calc(100% - 24px));max-width:none;max-height:calc(100% - 28px);max-height:min(740px,calc(100dvh - 28px));padding:22px;border:1px solid #8b7047;border-radius:14px;background:#112126;color:#eee7d8;box-shadow:0 24px 100px #000b;overflow:auto;overscroll-behavior:contain;color-scheme:dark}
+.dt-profile::backdrop{background:rgba(4,9,13,.8);backdrop-filter:blur(4px)}
+.dt-profile[open]{display:block}
+.dt-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.dt-profile-head h2{margin:0;font-family:Georgia,serif;font-size:clamp(23px,5vw,32px);line-height:1.15}
+.dt-profile-head button{font-size:24px;line-height:1;padding:9px 13px;min-width:42px}
+.dt-profile button{cursor:pointer;min-height:42px;background:#192c31;color:#e9e3d6;border:1px solid #43585c;border-radius:7px;font:inherit;padding:9px 12px;transition:border-color .15s,background .15s}
+.dt-profile button:hover,.dt-profile button:focus-visible{border-color:#e8b66c;outline-offset:3px}
+.dt-profile button:disabled{opacity:.38;cursor:not-allowed}
+.dt-profile button[aria-selected=true],.dt-profile .dt-primary{border-color:#d6aa67;background:#e6ae62;color:#172025;font-weight:700}
+.dt-profile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.dt-profile-tabs button{padding:8px 4px;font-size:clamp(12px,2.3vw,15px);overflow-wrap:anywhere}
+.dt-profile-body{display:grid;gap:12px}
+.dt-profile-setting,.dt-profile-volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #34464b}
+.dt-profile-volume{grid-template-columns:minmax(85px,1fr) minmax(54px,1fr) 44px}
+.dt-profile-volume input{width:100%;min-width:0;accent-color:#e8b66c}
+.dt-profile-volume output{text-align:right;color:#edbb72;font-variant-numeric:tabular-nums}
+.dt-profile-caption{color:#e6b56e;font-size:14px;font-weight:700}
+.dt-profile progress{width:100%;height:8px;accent-color:#e8b66c}
+.dt-awards,.dt-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dt-award{display:flex;gap:10px;align-items:center;padding:12px;background:#122025;border:1px solid #344448;border-radius:8px;min-width:0}
+.dt-award.earned{border-color:#9d7948;background:#24312b}
+.dt-award-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;border:1px solid #627274;color:#a7b3b3;font-size:23px}
+.dt-award.earned .dt-award-icon{color:#f0c27b;border-color:#c69a55}
+.dt-award b,.dt-award p{display:block;overflow-wrap:anywhere;margin:0}
+.dt-award p,.dt-award small{font-size:12px;line-height:1.4;color:#aabbbd}
+.dt-award.earned small{color:#f0c27b}
+.dt-stat-grid article,.dt-save-info{background:#17282d;border:1px solid #344448;border-radius:8px;padding:13px;min-width:0}
+.dt-stat-grid article small{color:#b1c1c3;display:block;font-size:13px;line-height:1.4;letter-spacing:normal;text-transform:none}
+.dt-stat-grid article strong{display:block;font-family:Georgia,serif;font-size:clamp(21px,5vw,29px);color:#f0c27b;font-variant-numeric:tabular-nums;margin-top:6px}
+.dt-save-info b,.dt-save-info span{display:block}.dt-save-info span{color:#e6b56e;padding-top:4px}.dt-save-info p,.dt-profile-body p.dim{margin:4px 0;color:#b3c1c1;font-size:13px}
+.dt-save-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dt-profile-message{color:#ebc07e;font-size:13px;margin-top:10px}
+.dt-profile-message:empty{display:none}.dt-profile-message.bad{color:#f2a595}
+.dt-profile-toast{position:fixed;z-index:2147483645;bottom:18px;right:18px;max-width:min(360px,calc(100% - 36px));padding:14px 18px;color:#f2ce91;background:#17272c;border:1px solid #b48a4e;border-radius:8px;box-shadow:0 8px 26px #0009;font-weight:600}
+.dt-profile-toast[hidden]{display:none}
+@media(max-width:480px){.dt-profile{padding:14px;width:calc(100% - 16px);max-height:calc(100dvh - 18px)}.dt-profile-head{margin-bottom:12px}.dt-profile-tabs{gap:4px}.dt-profile-tabs button{font-size:12px}.dt-awards{grid-template-columns:1fr}.dt-profile-setting{gap:8px}.dt-profile-setting button{font-size:13px}.dt-audio .dt-profile-launch{margin-inline-start:0;flex:1 1 100%}.dt-profile .dt-save-actions button{font-size:13px}}
