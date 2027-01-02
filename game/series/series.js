@@ -61,11 +61,117 @@ const silhouette=()=>'<div class="silhouette" role="img" aria-label="'+esc(t('Л
 const testBanner=()=>activeSeason===5&&testMode?'<div class="m-test"><span>'+(manDemo?t('ДЕМОНСТРАЦИЯ · 11/11 · СПОЙЛЕРЫ','DEMO · 11/11 · SPOILERS','ДЕМОНСТРАЦІЯ · 11/11 · СПОЙЛЕРИ'):t('Тестовый режим Манчестера · отдельные сохранения','Manchester preview · separate saves','Тестовий режим Манчестера · окремі збереження'))+'</span><a href="?preview=manchester">'+t('Играть без спойлеров','Play without spoilers','Грати без спойлерів')+'</a><a href="./">'+t('Обычная игра','Normal game','Звичайна гра')+'</a></div>':activeSeason===4&&testMode?'<div class="m-test"><span>'+(chiDemo?t('ДЕМОНСТРАЦИЯ · 11/11 · СПОЙЛЕРЫ','DEMO · 11/11 · SPOILERS','ДЕМОНСТРАЦІЯ · 11/11 · СПОЙЛЕРИ'):t('Тестовый режим Чикаго · отдельные сохранения','Chicago preview · separate saves','Тестовий режим Чикаго · окремі збереження'))+'</span><a href="?preview=chicago">'+t('Играть без спойлеров','Play without spoilers','Грати без спойлерів')+'</a><a href="./">'+t('Обычная игра','Normal game','Звичайна гра')+'</a></div>':activeSeason===3&&testMode?'<div class="m-test"><span>'+ (calDemo?t('ДЕМОНСТРАЦИЯ · 11/11 · СПОЙЛЕРЫ','DEMO · 11/11 · SPOILERS','ДЕМОНСТРАЦІЯ · 11/11 · СПОЙЛЕРИ'):t('Тестовый режим Калифорнии · сохранения отдельные','California preview · separate saves','Тестовий режим Каліфорнії · окремі збереження'))+'</span><a href="?preview=california">'+t('Играть без спойлеров','Play without spoilers','Грати без спойлерів')+'</a><a href="./">'+t('Обычная игра','Normal game','Звичайна гра')+'</a></div>':demoMode?'<div class="m-test m-demo"><span>'+t('ДЕМОНСТРАЦИЯ · 11/11 · СПОЙЛЕРЫ · сохранения игры не меняются','DEMO · 11/11 · SPOILERS · game saves are unaffected','ДЕМОНСТРАЦІЯ · 11/11 · СПОЙЛЕРИ · збереження гри не змінюються')+'</span><a href="?preview=miami">'+t('Играть без спойлеров','Play without spoilers','Грати без спойлерів')+'</a><a href="./">'+t('Обычная игра','Normal game','Звичайна гра')+'</a></div>':testMode?'<div class="m-test"><span>'+t('Тестовый режим Майами • сохранения отдельные','Miami preview • separate saves','Тестовий режим Маямі • окремі збереження')+'</span><a href="./">'+t('Обычная игра','Normal game','Звичайна гра')+'</a></div>':'';
 const status=()=>inDemo()?t('Демонстрационный архив. Прогресс обычной игры не изменён.','Demo archive. Normal game progress is unaffected.','Демонстраційний архів. Прогрес звичайної гри не змінено.'):storageOK?t('Прогресс сохраняется в этом браузере.','Progress is saved in this browser.','Прогрес зберігається в цьому браузері.'):t('Локальное сохранение недоступно.','Local storage is unavailable.','Локальне збереження недоступне.');
 const btn=(label,fn,cls='')=>'<button type="button" class="'+cls+'" onclick="'+fn+'">'+esc(label)+'</button>';
+// Audio settings are deliberately stored separately from all investigation progress.
+function makeTraceAudio(){
+ const settingsKey='darkTraceAudioSettings1',defaults={enabled:false,music:.46,ambience:.35,effects:.62};
+ let cfg={...defaults};
+ try{const a=JSON.parse(localStorage.getItem(settingsKey)||'null');if(a){cfg.enabled=a.enabled===true;for(const k of ['music','ambience','effects'])if(Number.isFinite(a[k]))cfg[k]=Math.max(0,Math.min(1,a[k]));}}catch{}
+ const names={enable:['Включить звук','Enable sound','Увімкнути звук'],disable:['Выключить звук','Mute sound','Вимкнути звук'],settings:['Громкость','Volume','Гучність'],music:['Музыка','Music','Музика'],ambience:['Окружение','Ambience','Оточення'],effects:['Эффекты','Effects','Ефекти'],blocked:['Звук недоступен','Audio unavailable','Звук недоступний']};
+ const say=k=>names[k][language]||names[k][0];
+ let wanted=1,ctx=null,buses=null,activated=false,broken=false;
+ const cache=new Map(),slots={music:{key:null,source:null,request:0},ambience:{key:null,source:null,request:0}};
+ const el=document.createElement('section');el.id='dtAudioSettings';el.className='dt-audio';
+ el.innerHTML='<button type="button" class="dt-audio-toggle"><span aria-hidden="true"></span><span></span></button><details><summary></summary><div class="dt-audio-sliders">'+['music','ambience','effects'].map(k=>'<label><span data-audio-label="'+k+'"></span><input type="range" min="0" max="100" step="1" data-audio-volume="'+k+'"><output data-audio-value="'+k+'"></output></label>').join('')+'</div></details>';
+ const header=main.querySelector('header');if(header)header.insertAdjacentElement('afterend',el);else main.prepend(el);
+ const toggle=el.querySelector('button');
+ const save=()=>{try{localStorage.setItem(settingsKey,JSON.stringify(cfg))}catch{}};
+ function labels(){
+  toggle.children[0].textContent=cfg.enabled?'♪':'◌';
+  toggle.children[1].textContent=say(broken?'blocked':cfg.enabled?'disable':'enable');
+  toggle.setAttribute('aria-pressed',String(cfg.enabled));
+  el.querySelector('summary').textContent=say('settings');
+  for(const k of ['music','ambience','effects']){
+   const range=el.querySelector('[data-audio-volume="'+k+'"]'),label=el.querySelector('[data-audio-label="'+k+'"]');
+   label.textContent=say(k);range.setAttribute('aria-label',say(k));range.value=Math.round(cfg[k]*100);
+   el.querySelector('[data-audio-value="'+k+'"]').textContent=range.value+'%';
+  }
+ }
+ function visible(){
+  if(document.hidden)return false;
+  try{if(window.parent!==window&&window.frameElement&&window.frameElement.closest('[hidden]'))return false;
+   if(window.parent!==window&&window.frameElement&&window.parent.location.hash&&!/^#game(?:\?|$)/.test(window.parent.location.hash))return false;
+  }catch{}
+  return true;
+ }
+ function init(){
+  if(ctx)return true;
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio){broken=true;labels();return false}
+  try{
+   ctx=new Audio();buses={};for(const k of ['music','ambience','effects']){
+    const g=ctx.createGain();g.gain.value=cfg[k];g.connect(ctx.destination);buses[k]=g;
+   }return true;
+  }catch{broken=true;labels();return false}
+ }
+ function buffer(key){
+  if(!cache.has(key)){
+   const p=fetch('series/audio/'+key+'.mp3').then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b.slice(0)));
+   cache.set(key,p);p.catch(()=>{if(cache.get(key)===p)cache.delete(key)});
+  }
+  return cache.get(key);
+ }
+ function stopSource(o){
+  if(!o)return;
+  try{const now=ctx.currentTime;o.gain.gain.cancelScheduledValues(now);o.gain.gain.setTargetAtTime(0,now,.075);o.node.stop(now+.32)}catch{}
+ }
+ function setLoop(bus,key){
+  const slot=slots[bus];
+  if(slot.key===key)return;
+  slot.key=key;const ticket=++slot.request;stopSource(slot.source);slot.source=null;
+  if(!key)return;
+  buffer(key).then(b=>{
+   if(ticket!==slot.request||!cfg.enabled||!visible()){if(ticket===slot.request)slot.key=null;return}
+   const node=ctx.createBufferSource(),gain=ctx.createGain();
+   node.buffer=b;node.loop=true;gain.gain.value=0;node.connect(gain);gain.connect(buses[bus]);
+   gain.gain.setTargetAtTime(1,ctx.currentTime,.115);node.start();slot.source={node,gain};
+  }).catch(()=>{if(ticket===slot.request)slot.key=null});
+ }
+ function reconcile(){
+  if(!ctx||!activated||ctx.state!=='running'||!cfg.enabled||!visible())return;
+  setLoop('music','s0'+wanted);
+  setLoop('ambience',wanted===1?'rain':null);
+ }
+ function refresh(){
+  if(!ctx||!activated)return;
+  if(!cfg.enabled||!visible()){if(ctx.state==='running')ctx.suspend().catch(()=>{});return}
+  ctx.resume().then(reconcile).catch(()=>{});
+ }
+ function unlock(){
+  if(!cfg.enabled||!visible()||!init())return;
+  activated=true;
+  ctx.resume().then(()=>{reconcile();for(const k of ['dossier','evidence','correct','wrong','solved'])buffer(k).catch(()=>{})}).catch(()=>{});
+ }
+ function effect(key){
+  if(!cfg.enabled||!visible()||!activated||!ctx||ctx.state!=='running'||cfg.effects===0)return;
+  buffer(key).then(b=>{
+   if(!cfg.enabled||!visible()||ctx.state!=='running')return;
+   const node=ctx.createBufferSource();node.buffer=b;node.connect(buses.effects);node.start();
+  }).catch(()=>{});
+ }
+ toggle.addEventListener('click',()=>{
+  cfg.enabled=!cfg.enabled;save();labels();if(cfg.enabled)unlock();else refresh();
+ });
+ el.addEventListener('input',e=>{
+  const k=e.target.dataset.audioVolume;if(!k||!Object.hasOwn(defaults,k))return;
+  cfg[k]=Number(e.target.value)/100;
+  if(buses)buses[k].gain.setTargetAtTime(cfg[k],ctx.currentTime,.025);
+  el.querySelector('[data-audio-value="'+k+'"]').textContent=e.target.value+'%';save();
+ });
+ // The browser may require a fresh user gesture after reloading.
+ document.addEventListener('pointerdown',()=>{if(cfg.enabled&&(!ctx||!activated||ctx.state==='suspended'))unlock()},{capture:true,passive:true});
+ document.addEventListener('keydown',()=>{if(cfg.enabled&&(!ctx||!activated||ctx.state==='suspended'))unlock()},{capture:true});
+ document.addEventListener('visibilitychange',refresh);window.addEventListener('pagehide',()=>{if(ctx)ctx.suspend().catch(()=>{})});
+ try{if(parent!==window){parent.addEventListener('hashchange',()=>setTimeout(refresh,0));if(window.frameElement){const holder=window.frameElement.parentElement;new MutationObserver(refresh).observe(holder,{attributes:true,attributeFilter:['hidden']});}}}catch{}
+ labels();
+ return {season:n=>{wanted=Math.max(1,Math.min(5,Number(n)||1));reconcile()},effect,labels};
+}
+const traceAudio=makeTraceAudio();
+
 function wide(){
  tab=-1;c.style.display='none';n.style.display='none';root.hidden=false;main.classList.add('series-wide');
 }
 function original(){
- if(demoMode||calPreview||calDemo||chiPreview||chiDemo||manPreview||manDemo){showSeries(t('Для игры в Никополе откройте обычную игру.','Open the normal game to play Nikopol.','Для гри в Нікополі відкрийте звичайну гру.'));return}endReplay();root.hidden=true;main.classList.remove('series-wide');c.style.display='';mode='original';oldHub();
+ if(demoMode||calPreview||calDemo||chiPreview||chiDemo||manPreview||manDemo){showSeries(t('Для игры в Никополе откройте обычную игру.','Open the normal game to play Nikopol.','Для гри в Нікополі відкрийте звичайну гру.'));return}endReplay();root.hidden=true;main.classList.remove('series-wide');c.style.display='';mode='original';traceAudio.season(1);oldHub();
  c.insertAdjacentHTML('afterbegin','<div class="row">'+btn(t('Все сезоны','All seasons','Усі сезони'),'M.series()')+'</div>');
 }
 const oldHub=hub,oldEpilogue=epilogue,oldSwitch=switchLang,oldMap=map;
@@ -93,7 +199,7 @@ epilogue=function(){oldEpilogue();if(files[10]?.won){
 }};
 switchLang=function(v){
  oldSwitch(v);
- updateAtlasCaption();
+ traceAudio.labels();updateAtlasCaption();
  if(!root.hidden){feedback='';labMsg='';archiveMsg='';render(false)}
 };
 function showSeries(msg=''){
@@ -108,7 +214,7 @@ function showCase(i){
  endReplay();j=i;activeProgress().current=i;activeProgress().visited=true;saveM();mode='case';page='map';selected=-1;feedback='';labMsg='';zoomM=1;panX=0;panY=0;render();
 }
 function render(scroll=true){
- wide();
+ traceAudio.season(mode==='series'?1:activeSeason);wide();
  root.classList?.toggle('manchester-season',activeSeason===5&&(mode==='manchester'||mode==='case'));
  root.classList?.toggle('chicago-season',activeSeason===4&&(mode==='chicago'||mode==='case'));
  root.classList?.toggle('california-season',activeSeason===3&&(mode==='california'||mode==='case'));
@@ -374,6 +480,20 @@ const M={
  },
  zoom:d=>{zoomM=Math.max(1,Math.min(2.6,zoomM+d));setZoom()},resetMap:()=>{zoomM=1;panX=0;panY=0;setZoom()}
 };
+// Sound feedback follows the actual game state, never a guessed answer.
+const previousRead=read,previousPair=pair,previousGo=go,previousJudge=judge,previousCloseCase=closeCase;
+read=function(i,b){const before=s,seenBefore=before.seen.length;const r=previousRead(i,b);if(s===before&&s.seen.length>seenBefore)traceAudio.effect('evidence');return r};
+pair=function(i){const selectedBefore=pick,k=selectedBefore>=0?[selectedBefore,i].sort((a,b)=>a-b).join('-'):null,known=k&&s.pairs.includes(k),countBefore=s.pairs.length;const r=previousPair(i);if(selectedBefore>=0&&selectedBefore!==i&&!known)traceAudio.effect(s.pairs.length>countBefore?'correct':'wrong');return r};
+go=function(i){const r=previousGo(i);if(i===1)traceAudio.effect('dossier');return r};
+function reportSound(fn){return function(){const before=s.end||0,w=s.won;const r=fn.apply(this,arguments);if(!w&&s.won)traceAudio.effect('solved');else if(s.end&&s.end<3&&s.end!==before)traceAudio.effect('wrong');return r}}
+judge=reportSound(previousJudge);closeCase=reportSound(previousCloseCase);
+const laterRead=M.read,laterPair=M.pair,laterGo=M.go,laterSubmit=M.submit,laterChallenge=M.challenge,laterLab=M.lab;
+M.read=function(i,b){const old=state().seen.length;const r=laterRead(i,b);if(state().seen.length>old)traceAudio.effect('evidence');return r};
+M.pair=function(i){const a=selected,valid=seen(i),k=a>=0?[a,i].sort((x,y)=>x-y).join('-'):null,known=k&&state().pairs.includes(k),old=state().pairs.length;const r=laterPair(i);if(valid&&a>=0&&a!==i&&!known)traceAudio.effect(state().pairs.length>old?'correct':'wrong');return r};
+M.go=function(i){const r=laterGo(i);if(i===1)traceAudio.effect('dossier');return r};
+M.submit=function(){const won=state().won;const r=laterSubmit();if(!won&&state().won)traceAudio.effect('solved');else if(!state().won)traceAudio.effect('wrong');return r};
+for(const [k,fn] of [['challenge',laterChallenge],['lab',laterLab]])M[k]=function(){const count=state().seen.length;const r=fn.apply(this,arguments);if(state().seen.length>count)traceAudio.effect('evidence');return r};
+
 window.M=M;
 window.addEventListener('resize',drawM);
 if(manPreview||manDemo)M.manchester();else if(chiPreview||chiDemo)M.chicago();else if(calPreview||calDemo)M.california();else if(testMode)showMiami();else showSeries();
