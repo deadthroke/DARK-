@@ -1576,62 +1576,32 @@ main#content {
 }
 
 /* =========================================================
-   Download & About
+   Credits & About
    ========================================================= */
-.download-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.download-grid .panel {
-  min-height: 230px;
+.credits-banner {
+  min-height: 250px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  transition: transform 0.3s var(--ease), border-color 0.3s var(--ease);
+  align-items: end;
+  border: 1px solid rgba(193,151,94,.35);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg,rgba(5,14,18,.94) 0%,rgba(5,14,18,.72) 45%,rgba(5,14,18,.18) 100%),url("assets/man-banner.webp") center 46%/cover;
+  overflow: hidden;
+  padding: clamp(26px,5vw,64px);
 }
-
-.download-grid .panel:hover {
-  transform: translateY(-3px);
-  border-color: var(--line-strong);
+.credits-banner h1 {
+  font: 700 clamp(36px,6vw,72px)/1.08 Georgia,serif;
+  margin: 0 0 12px;
+  color: var(--paper);
 }
-
-.download-grid .panel p {
-  flex: 1;
-}
-
-.platform-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: rgba(240, 164, 72, 0.12);
-  border: 1px solid rgba(240, 164, 72, 0.32);
-  color: var(--gold);
-}
-
-.platform-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.soon-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  font: 600 12px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
-}
-
+.credits-subtitle { color: var(--gold); font: 600 15px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.credits-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 22px 0; }
+.credit-person { min-height: 210px; padding: clamp(20px,3vw,38px); border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(135deg,#14262c,#0b181d); }
+.credit-role { color: var(--gold); font: 600 12px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.credit-person h2 { color: var(--paper); font: 700 clamp(29px,4vw,44px)/1.16 Georgia,serif; margin: 14px 0 10px; }
+.credit-person > p:last-child,.credit-thanks p { color: var(--muted); line-height: 1.65; }
+.credit-thanks { display: grid; gap: 10px; }.credit-thanks .btn { justify-self: start; margin-top: 6px; }
+.credit-thanks .credit-rights { font-size: 13px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media(max-width:660px){.credits-grid{grid-template-columns:1fr;gap:12px}.credits-banner{min-height:190px}.credit-person{min-height:0}}
 .about-panel {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
@@ -1864,9 +1834,6 @@ main#content {
     font-size: 13px;
     padding: 10px 10px;
     gap: 8px;
-  }
-  .download-grid {
-    grid-template-columns: 1fr;
   }
 }
 

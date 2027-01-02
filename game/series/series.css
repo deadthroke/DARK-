@@ -396,3 +396,26 @@ main .face {
 .dt-profile-toast{position:fixed;z-index:2147483645;bottom:18px;right:18px;max-width:min(360px,calc(100% - 36px));padding:14px 18px;color:#f2ce91;background:#17272c;border:1px solid #b48a4e;border-radius:8px;box-shadow:0 8px 26px #0009;font-weight:600}
 .dt-profile-toast[hidden]{display:none}
 @media(max-width:480px){.dt-profile{padding:14px;width:calc(100% - 16px);max-height:calc(100dvh - 18px)}.dt-profile-head{margin-bottom:12px}.dt-profile-tabs{gap:4px}.dt-profile-tabs button{font-size:12px}.dt-awards{grid-template-columns:1fr}.dt-profile-setting{gap:8px}.dt-profile-setting button{font-size:13px}.dt-audio .dt-profile-launch{margin-inline-start:0;flex:1 1 100%}.dt-profile .dt-save-actions button{font-size:13px}}
+
+/* End credits: the same Manchester atmosphere, without changing the finale. */
+.dt-finale-credits{margin:20px 0;padding:23px 18px;text-align:center;border:1px solid #a77e4b;border-radius:10px;background:linear-gradient(120deg,#121d22e8,#0c171be8),url("man-banner.webp") center/cover}
+.dt-finale-credits p{margin:0 0 10px;color:#c8bda5}.dt-finale-credits button{margin:0;width:100%;max-width:440px}
+.dt-end-credits{width:min(760px,calc(100% - 20px));height:min(780px,calc(100% - 20px));height:min(780px,calc(100dvh - 20px));max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid #96764d;border-radius:12px;background:#071114;color:#f2e7cf;box-shadow:0 20px 90px #000c;color-scheme:dark}
+.dt-end-credits[open]{display:flex;flex-direction:column}
+.dt-end-credits::backdrop{background:rgba(2,7,10,.91)}
+.dt-credit-top,.dt-credit-controls{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:#0c1a1f;border-bottom:1px solid #81674166}
+.dt-credit-top p{margin:0;font:600 13px/1.3 system-ui;color:#e0b574;letter-spacing:.07em;text-transform:uppercase}
+.dt-end-credits button{min-height:40px;margin:0;background:#16292f;color:#e8e2d5;border:1px solid #465c61;border-radius:6px;padding:8px 14px;font:600 14px/1.3 system-ui;cursor:pointer}
+.dt-end-credits button:hover,.dt-end-credits button:focus-visible{border-color:#e2af65}
+.dt-credit-top button{font-size:22px;line-height:1;width:40px}
+.dt-credit-roll{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:auto;scrollbar-color:#7e633d #0b181b;scrollbar-width:thin;background:linear-gradient(180deg,#071216f2,#09161ae2 50%,#071216f5),url("man-banner.webp") center/cover}
+.dt-credit-content{min-height:110%;display:flex;flex-direction:column;text-align:center;align-items:center;padding:clamp(35px,9vh,75px) 22px;gap:clamp(28px,6vh,50px)}
+.dt-credit-content h2{font:700 clamp(30px,7vw,57px)/1.05 Georgia,serif;margin:0;letter-spacing:.065em;color:#f5ead2}
+.dt-credit-content h2 span{color:#d9ae71}
+.dt-credit-thread{height:2px;width:min(180px,70%);background:linear-gradient(90deg,transparent,#bd5140,#cf9762,transparent);margin-inline:auto}
+.dt-credit-role{max-width:540px}.dt-credit-role small{font:600 12px/1.5 system-ui;letter-spacing:.10em;color:#daaf73;text-transform:uppercase}.dt-credit-role h3,.dt-credit-farewell h3{font:700 clamp(25px,6vw,35px)/1.17 Georgia,serif;margin:9px 0 5px;color:#f5ebd5}
+.dt-credit-role p,.dt-credit-farewell p{margin:7px 0 0;color:#b6c5c6;font-size:15px;line-height:1.55}
+.dt-credit-note{max-width:520px;color:#a3b0b0;font-size:12px;line-height:1.6;margin:0}
+.dt-credit-farewell{padding-top:10px;max-width:540px}.dt-credit-farewell h3{margin-top:22px}.dt-credit-farewell p{font-size:13px}
+.dt-credit-controls{justify-content:center;border-bottom:0;border-top:1px solid #81674166;flex-wrap:wrap}.dt-credit-controls button:first-child{border-color:#cc9d58;color:#edc383;min-width:94px}
+@media(max-width:480px){.dt-end-credits{width:calc(100% - 12px);height:calc(100dvh - 12px)}.dt-credit-top,.dt-credit-controls{padding:8px}.dt-credit-controls button{padding:8px 10px;font-size:12px;flex:1}.dt-credit-content{padding-inline:14px;gap:32px}}

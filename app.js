@@ -2,14 +2,14 @@
 (() => {
   const GAME = 'game';
   const SAVE_KEYS = ['nikopolSeason1b', 'darkTraceMiami1', 'darkTraceCalifornia1', 'darkTraceChicago1', 'darkTraceManchester1'];
-  const tabs = ['home', 'seasons', 'characters', 'archive', 'how', 'download', 'about', 'game'];
+  const tabs = ['home', 'seasons', 'characters', 'archive', 'how', 'credits', 'about', 'game'];
   const titles = [
     ['Главная', 'Home', 'Головна'],
     ['Сезоны', 'Seasons', 'Сезони'],
     ['Персонажи', 'Characters', 'Персонажі'],
     ['Архив', 'Archive', 'Архів'],
     ['Как играть', 'How to play', 'Як грати'],
-    ['Скачать', 'Download', 'Завантажити'],
+    ['Авторы', 'Credits', 'Автори'],
     ['О проекте', 'About', 'Про проєкт'],
     ['Игра', 'Game', 'Гра']
   ];
@@ -149,8 +149,6 @@
     search: '<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.2v13.6a1 1 0 0 0 1.52.85l10.8-6.8a1 1 0 0 0 0-1.7L8.52 4.35A1 1 0 0 0 7 5.2z"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
-    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
-    desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
     silhouette: '<svg class="person-shape" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><path d="M60 12c11 0 19 8.8 19 20.5 0 9.4-5.2 17.5-12.6 20.2v5.8c14.6 3.5 29.6 13.6 37.2 31.8 1.5 3.6 2.8 8.3 3.4 13.7H13c.6-5.4 1.9-10.1 3.4-13.7 7.6-18.2 22.6-28.3 37.2-31.8v-5.8C46.2 50 41 41.9 41 32.5 41 20.8 49 12 60 12z"/></svg>',
     magnifier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="13.5" cy="10.5" r="6"/><path d="M9.2 14.8L4.5 19.5"/></svg>'
   };
@@ -206,6 +204,7 @@
         syncStatus = 'unavailable';
       }
       let next = params.get('page');
+      if (next === 'download') next = 'game';
       if (!tabs.includes(next)) next = 'home';
       const a = ['ru', 'en', 'uk'].indexOf(params.get('lang'));
       if (a !== -1) {
@@ -216,7 +215,8 @@
       currentPage = next;
       return true;
     }
-    const route = h.split('?')[0];
+    let route = h.split('?')[0];
+    if (route === 'download') { route = 'game'; history.replaceState(null, '', '#game'); }
     currentPage = tabs.includes(route) ? route : 'home';
     return false;
   }
@@ -731,28 +731,24 @@
     } catch {}
   }
 
-  function download() {
+  function credits() {
+    const role = (name, title, body) =>
+      '<article class="credit-person"><p class="credit-role">' + title + '</p><h2>' + name + '</h2><p>' + body + '</p></article>';
     return '<section class="page">' +
-      heading(
-        T('Доступ к игре', 'Game access', 'Доступ до гри'),
-        T('Скачать', 'Download', 'Завантажити'),
-        T('Выберите, как играть в «Тёмный след».', 'Choose how to play Dark Trace.', 'Оберіть, як грати в «Темний слід».')
-      ) +
-      '<div class="download-grid">' +
-        '<article class="panel">' +
-          '<div class="platform-icon">' + icons.globe + '</div>' +
-          '<h2>' + T('Играть в браузере', 'Play in browser', 'Грати в браузері') + '</h2>' +
-          '<p>' + T('Полная история доступна без установки. Сохранения находятся в вашем браузере.', 'The full story is available without installation. Saves stay in your browser.', 'Повна історія доступна без встановлення. Збереження знаходяться у вашому браузері.') + '</p>' +
-          playLink(0, T('Открыть игру', 'Open game', 'Відкрити гру')) +
-        '</article>' +
-        '<article class="panel">' +
-          '<div class="platform-icon">' + icons.desktop + '</div>' +
-          '<h2>Windows</h2>' +
-          '<p>' + T('Офлайн-версия готовится. Установщик появится здесь после финальной проверки.', 'The offline version is planned. The installer will be available here after final testing.', 'Офлайн-версія готується. Інсталятор з’явиться тут після фінальної перевірки.') + '</p>' +
-          '<span class="soon-pill">' + T('Скоро', 'Coming soon', 'Незабаром') + '</span>' +
-        '</article>' +
+      '<div class="credits-banner">' +
+        '<div class="credits-banner-inner"><h1>' + T('Авторы проекта', 'Project credits', 'Автори проєкту') + '</h1>' +
+        '<p class="credits-subtitle">' + T('Тёмный след', 'Dark Trace', 'Темний слід') + '</p></div>' +
       '</div>' +
-    '</section>';
+      '<div class="credits-grid">' +
+        role('SizerS', T('Авторская концепция и творческое руководство', 'Original concept and creative direction', 'Авторська концепція та творче керівництво'), T('Идея, сюжет и развитие проекта.', 'Idea, story and project development.', 'Ідея, сюжет і розвиток проєкту.')) +
+        role('ChatGPT', T('Помощь в создании', 'Creation assistance', 'Допомога у створенні'), T('Разработка, тексты, визуальное и звуковое оформление.', 'Development, writing, visual and sound design.', 'Розробка, тексти, візуальне та звукове оформлення.')) +
+      '</div>' +
+      '<section class="panel credit-thanks"><h2>' + T('Особая благодарность', 'Special thanks', 'Особлива подяка') + '</h2><p>' +
+        T('Всем игрокам — за любопытство, замечания и каждое раскрытое дело.', 'To every player — for your curiosity, feedback and every case solved.', 'Усім гравцям — за допитливість, зауваження та кожну розкриту справу.') +
+        '</p><p class="credit-rights">' +
+        T('Неофициальная фанатская вымышленная история. Права на упомянутые франшизы принадлежат их правообладателям.', 'An unofficial fictional fan project. Rights to the referenced franchises belong to their respective owners.', 'Неофіційна вигадана фанатська історія. Права на згадані франшизи належать їхнім правовласникам.') +
+        '</p>' + playLink() + '</section>' +
+      '</section>';
   }
 
   function about() {
@@ -766,7 +762,7 @@
         '<div class="about-copy">' +
           '<h2>' + T('Пять городов. Одна тайна.', 'Five cities. One mystery.', 'П’ять міст. Одна таємниця.') + '</h2>' +
           '<p>' + T('История начинается в Никополе, где независимые на первый взгляд расследования постепенно складываются в единую цепь. Игрок исследует локации, проверяет версии и сопоставляет улики.', 'The story begins in Nikopol, where seemingly independent investigations gradually form a single chain. Players explore locations, test theories and connect evidence.', 'Історія починається в Нікополі, де на перший погляд незалежні розслідування поступово складаються в єдиний ланцюг. Гравець досліджує локації, перевіряє версії та зіставляє докази.') + '</p>' +
-          '<p class="credits">' + T('Авторская концепция — SizerS. Проект создан как фанатская вымышленная история, не связанная с владельцами упомянутых франшиз.', 'Original project concept — SizerS. An unofficial fictional fan project, not affiliated with the owners of referenced franchises.', 'Авторська концепція — SizerS. Проєкт створено як неофіційну вигадану фанатську історію, не пов’язану з власниками згаданих франшиз.') + '</p>' +
+          '<p class="credits">' + T('«Тёмный след» доступен только в браузере. Прогресс сохраняется на вашем устройстве.', 'Dark Trace is a browser-only game. Progress is saved on your device.', '«Темний слід» доступний лише в браузері. Прогрес зберігається на вашому пристрої.') + '</p>' +
           playLink(0, T('Играть', 'Play', 'Грати')) +
         '</div>' +
         '<div class="about-media">' +
@@ -776,7 +772,7 @@
     '</section>';
   }
 
-  const views = { home, seasons, characters, archive, how, download, about };
+  const views = { home, seasons, characters, archive, how, credits, about };
 
   function initRain() {
     if (rainStop) { rainStop(); rainStop = null; }
@@ -875,7 +871,7 @@
     $('#logo-main').textContent = T('ТЁМНЫЙ', 'DARK', 'ТЕМНИЙ');
     $('#logo-gold').textContent = T('СЛЕД', 'TRACE', 'СЛІД');
 
-    const navOrder = ['home', 'game', 'seasons', 'characters', 'archive', 'how', 'download', 'about'];
+    const navOrder = ['home', 'game', 'seasons', 'characters', 'archive', 'how', 'credits', 'about'];
     $('#nav').innerHTML = navOrder.map(t =>
       '<a href="#' + t + '"' + (currentPage === t ? ' aria-current="page"' : '') + '>' + tr(titles[tabs.indexOf(t)]) + '</a>'
     ).join('');

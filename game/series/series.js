@@ -169,7 +169,7 @@ function makeTraceAudio(){
  };
 }
 const traceAudio=makeTraceAudio();
-let traceProfile;
+let traceProfile,traceCredits;
 
 function wide(){
  tab=-1;c.style.display='none';n.style.display='none';root.hidden=false;main.classList.add('series-wide');
@@ -203,7 +203,7 @@ epilogue=function(){oldEpilogue();if(files[10]?.won){
 }};
 switchLang=function(v){
  oldSwitch(v);
- traceAudio.labels();updateAtlasCaption();traceProfile?.language();
+ traceAudio.labels();updateAtlasCaption();traceProfile?.language();traceCredits?.language();
  if(!root.hidden){feedback='';labMsg='';archiveMsg='';render(false)}
 };
 function showSeries(msg=''){
@@ -396,7 +396,7 @@ function manFinalHTML(s,m){
  const e=s.ending,bad=e===3,good=e===2;
  const desc=bad?t('Декстер, Скуби, Шерлок и Патрик отвергают помощь и выбирают месть. Архитектор обманывает их. Никто из команды не возвращается из Манчестера. Все пятеро погибли. Досье остаются в его коллекции.','Dexter, Scooby, Sherlock and Patrick reject help and choose revenge. The Architect deceives them. No one on the team returns from Manchester. All five are dead. Their files remain in his collection.','Декстер, Скубі, Шерлок і Патрік відмовляються від допомоги й обирають помсту. Архітектор обманює їх. Ніхто з команди не повертається з Манчестера. Усі п’ятеро загинули. Їхні досьє залишаються в його колекції.'):good?t('Команда передаёт независимые копии властям, раскрывает сеть и не поддаётся провокации. Архитектор задержан. Доказательства из всех пяти городов опубликованы. Все четверо возвращаются домой.','The team sends independent copies to the authorities, exposes the network and refuses the provocation. The Architect is arrested. Evidence from all five cities is released. All four return home.','Команда передає незалежні копії владі, викриває мережу й не піддається провокації. Архітектора затримано. Докази з усіх п’яти міст оприлюднено. Усі четверо повертаються додому.'):t('Архитектор задержан, но часть цепочки остаётся под судебной печатью. Команда выживает; некоторые вопросы о его сообщниках остаются без ответа.','The Architect is detained, but some of the chain remains under court seal. The team survives; questions about accomplices remain unanswered.','Архітектора затримано, але частина ланцюга залишається під судовою печаткою. Команда виживає; деякі питання про його спільників залишаються без відповіді.');
  const cast=[0,1,2,3,4].map(i=>'<div class="man-cast-status '+(bad||i===4?'fallen':'')+'"><i class="'+heroClass(i)+'"></i><strong>'+esc(heroName(i))+'</strong><small>'+((bad||i===4)?t('ПОГИБ','DECEASED','ЗАГИНУВ'):t('ЖИВ','ALIVE','ЖИВИЙ'))+'</small></div>').join('');
- return '<section class="man-ending '+(bad?'man-bad':good?'man-good':'man-neutral')+'"><small>'+t('ФИНАЛ СЕРИАЛА','SERIES FINALE','ФІНАЛ СЕРІАЛУ')+' · '+e+'/3</small><h1>'+esc(tr(endingTitles[e]))+'</h1><p>'+desc+'</p></section><section class="m-panel man-boss"><img src="series/man-boss.webp" alt="'+t('Вымышленный Архитектор','Fictional Architect','Вигаданий Архітектор')+'"><div><small>'+t('ГЛАВНЫЙ ЗЛОДЕЙ','MASTERMIND','ГОЛОВНИЙ ЛИХОДІЙ')+'</small><h2>'+t('Архитектор','The Architect','Архітектор')+'</h2>'+badge(bad?t('ПОБЕДИЛ','VICTORIOUS','ПЕРЕМІГ'):t('ЗАДЕРЖАН','DETAINED','ЗАТРИМАНО'))+'<p>'+esc(tr(m.ending))+'</p><p>'+t('Он собирал не только преступников. Он хотел доказать, что и детективы — всего лишь фигуры в его игре.','He collected more than criminals. He wanted to prove that the detectives were merely pieces in his game.','Він збирав не лише злочинців. Він хотів довести, що й детективи — лише фігури в його грі.')+'</p></div></section><div class="man-cast">'+cast+'</div>'+(bad?'<div class="box"><blockquote>'+t('«Никополь. Майами. Калифорния. Чикаго. Манчестер. Коллекция завершена».','“Nikopol. Miami. California. Chicago. Manchester. The collection is complete.”','«Нікополь. Маямі. Каліфорнія. Чикаго. Манчестер. Колекцію завершено».')+'</blockquote><small>'+t('КОНЕЦ · СВЯЗЬ ПОТЕРЯНА','THE END · CONNECTION LOST','КІНЕЦЬ · ЗВ’ЯЗОК ВТРАЧЕНО')+'</small></div>':memorialHTML()+talk(1,t('Мы закончили дело, Эйден.','We finished the case, Eiden.','Ми закінчили справу, Ейдене.'))+talk(0,t('Первый конверт. Последняя нить. Мы больше не фигуры на его доске.','The first envelope. The final thread. We are no longer pieces on his board.','Перший конверт. Остання нитка. Ми більше не фігури на його дошці.'))+talk(2,t('Цепочка замкнулась.','The chain is complete.','Ланцюг замкнувся.'))+talk(3,t('Пора домой.','Time to go home.','Час додому.')))+'<div class="m-season-complete"><div><small>55 / 55</small><h2>'+t('Тёмный след · Конец истории','Dark Trace · End of the story','Темний слід · Кінець історії')+'</h2></div></div>'+(manDemo?'<section class="box"><h2>'+t('Посмотреть другие концовки','View other endings','Переглянути інші кінцівки')+'</h2><div class="man-end-buttons">'+[2,1,3].map(i=>btn(tr(endingTitles[i]),'M.demoEnding('+i+')',i===e?'go':'')).join('')+'</div></section>':'')+btn(t('Все сезоны','All seasons','Усі сезони'),'M.series()','go')+btn(t('Вернуться в архив сезона','Return to season archive','Повернутися до архіву сезону'),'M.manchester()');
+ return '<section class="man-ending '+(bad?'man-bad':good?'man-good':'man-neutral')+'"><small>'+t('ФИНАЛ СЕРИАЛА','SERIES FINALE','ФІНАЛ СЕРІАЛУ')+' · '+e+'/3</small><h1>'+esc(tr(endingTitles[e]))+'</h1><p>'+desc+'</p></section><section class="m-panel man-boss"><img src="series/man-boss.webp" alt="'+t('Вымышленный Архитектор','Fictional Architect','Вигаданий Архітектор')+'"><div><small>'+t('ГЛАВНЫЙ ЗЛОДЕЙ','MASTERMIND','ГОЛОВНИЙ ЛИХОДІЙ')+'</small><h2>'+t('Архитектор','The Architect','Архітектор')+'</h2>'+badge(bad?t('ПОБЕДИЛ','VICTORIOUS','ПЕРЕМІГ'):t('ЗАДЕРЖАН','DETAINED','ЗАТРИМАНО'))+'<p>'+esc(tr(m.ending))+'</p><p>'+t('Он собирал не только преступников. Он хотел доказать, что и детективы — всего лишь фигуры в его игре.','He collected more than criminals. He wanted to prove that the detectives were merely pieces in his game.','Він збирав не лише злочинців. Він хотів довести, що й детективи — лише фігури в його грі.')+'</p></div></section><div class="man-cast">'+cast+'</div>'+(bad?'<div class="box"><blockquote>'+t('«Никополь. Майами. Калифорния. Чикаго. Манчестер. Коллекция завершена».','“Nikopol. Miami. California. Chicago. Manchester. The collection is complete.”','«Нікополь. Маямі. Каліфорнія. Чикаго. Манчестер. Колекцію завершено».')+'</blockquote><small>'+t('КОНЕЦ · СВЯЗЬ ПОТЕРЯНА','THE END · CONNECTION LOST','КІНЕЦЬ · ЗВ’ЯЗОК ВТРАЧЕНО')+'</small></div>':memorialHTML()+talk(1,t('Мы закончили дело, Эйден.','We finished the case, Eiden.','Ми закінчили справу, Ейдене.'))+talk(0,t('Первый конверт. Последняя нить. Мы больше не фигуры на его доске.','The first envelope. The final thread. We are no longer pieces on his board.','Перший конверт. Остання нитка. Ми більше не фігури на його дошці.'))+talk(2,t('Цепочка замкнулась.','The chain is complete.','Ланцюг замкнувся.'))+talk(3,t('Пора домой.','Time to go home.','Час додому.')))+'<div class="m-season-complete"><div><small>55 / 55</small><h2>'+t('Тёмный след · Конец истории','Dark Trace · End of the story','Темний слід · Кінець історії')+'</h2></div></div>'+(manDemo?'<section class="box"><h2>'+t('Посмотреть другие концовки','View other endings','Переглянути інші кінцівки')+'</h2><div class="man-end-buttons">'+[2,1,3].map(i=>btn(tr(endingTitles[i]),'M.demoEnding('+i+')',i===e?'go':'')).join('')+'</div></section>':'')+'<section class="dt-finale-credits"><p>'+t('Конец истории','End of the story','Кінець історії')+'</p>'+btn(t('Смотреть финальные титры','Watch end credits','Дивитися фінальні титри'),'M.credits()','go')+'</section>'+btn(t('Все сезоны','All seasons','Усі сезони'),'M.series()')+btn(t('Вернуться в архив сезона','Return to season archive','Повернутися до архіву сезону'),'M.manchester()');
 }
 function finalHTML(){
  const m=mission(),s=state();
@@ -454,6 +454,7 @@ function applyReplay(){if(!replay)return;const a=replay.frames[replay.pos];page=
 function stepReplay(d){if(!replay)return;replay.pos=Math.max(0,Math.min(replay.frames.length-1,replay.pos+d));if(replay.pos===replay.frames.length-1&&replayTimer!==null){clearInterval(replayTimer);replayTimer=null}applyReplay()}
 function toggleReplay(){if(!replay)return;if(replayTimer!==null){clearInterval(replayTimer);replayTimer=null;render(false);return}if(replay.pos===replay.frames.length-1)replay.pos=0;replayTimer=setInterval(()=>stepReplay(1),2500);applyReplay()}
 const M={
+ credits:()=>{if(mode==='case'&&activeSeason===5&&mission().manFinal&&state().won)traceCredits.open()},
  original,series:()=>showSeries(),miami:showMiami,open:showCase,california:()=>{if(!calAvailable())return;endReplay();activeSeason=3;mode='california';calProgress.visited=true;saveM();render()},
  chicago:()=>{if(!chiAvailable())return;endReplay();activeSeason=4;mode='chicago';chiProgress.visited=true;saveM();render()},
  manchester:()=>{if(!manAvailable())return;endReplay();activeSeason=5;mode='manchester';manProgress.visited=true;saveM();render()},
@@ -528,7 +529,7 @@ function makeTraceProfile(){
   try{localStorage.setItem(statsKey,JSON.stringify(stats));dirty=false;lastPersist=Date.now()}catch{}
  }
  function playing(){
-  if(testMode||replacing||replay||dialog.open||document.hidden)return false;
+  if(testMode||replacing||replay||dialog.open||traceCredits?.isOpen()||document.hidden)return false;
   if(!(mode==='case'||mode==='original'&&tab>=0))return false;
   try{if(parent!==window&&(window.frameElement?.closest('[hidden]')||parent.location.hash&&!/^#game(?:\?|$)/.test(parent.location.hash)))return false}catch{}
   return true;
@@ -664,6 +665,78 @@ function makeTraceProfile(){
  return {visit,error,changed,language:languageUpdate};
 }
 
+// Credits for every finale. This does not touch campaign progress.
+function makeTraceCredits(){
+ const dialog=document.createElement('dialog');
+ dialog.className='dt-end-credits';
+ dialog.setAttribute('aria-labelledby','dtEndCreditsTitle');
+ document.body.append(dialog);
+ let running=false,raf=0,last=0,pos=0,returnFocus=null;
+ const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+ const viewport=()=>dialog.querySelector('.dt-credit-roll');
+ function html(){
+  const block=(role,name,desc='')=>'<section class="dt-credit-role"><small>'+esc(role)+'</small><h3>'+esc(name)+'</h3>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</section>';
+  return '<div class="dt-credit-top"><p>'+t('Финальные титры','End credits','Фінальні титри')+'</p><button type="button" data-credit-action="close" aria-label="'+t('Закрыть титры','Close credits','Закрити титри')+'">×</button></div>'+
+   '<div class="dt-credit-roll" tabindex="0" aria-label="'+t('Титры проекта','Project credits','Титри проєкту')+'"><div class="dt-credit-content">'+
+   '<h2 id="dtEndCreditsTitle">'+t('ТЁМНЫЙ','DARK','ТЕМНИЙ')+' <span>'+t('СЛЕД','TRACE','СЛІД')+'</span></h2><div class="dt-credit-thread" aria-hidden="true"></div>'+
+   block(t('Авторская концепция и творческое руководство','Original concept and creative direction','Авторська концепція та творче керівництво'),'SizerS',t('Идея, сюжет и развитие проекта','Idea, story and project development','Ідея, сюжет і розвиток проєкту'))+
+   block(t('Помощь в создании','Creation assistance','Допомога у створенні'),'ChatGPT',t('Разработка, тексты, визуальное и звуковое оформление','Development, writing, visual and sound design','Розробка, тексти, візуальне та звукове оформлення'))+
+   block(t('Особая благодарность','Special thanks','Особлива подяка'),t('Всем игрокам','Every player','Усім гравцям'),t('За любопытство, замечания и каждое раскрытое дело.','For your curiosity, feedback and every case solved.','За допитливість, зауваження та кожну розкриту справу.'))+
+   '<p class="dt-credit-note">'+t('Неофициальная фанатская вымышленная история. Права на упомянутые франшизы принадлежат их правообладателям.','An unofficial fictional fan project. Rights to the referenced franchises belong to their respective owners.','Неофіційна вигадана фанатська історія. Права на згадані франшизи належать їхнім правовласникам.')+'</p>'+
+   '<section class="dt-credit-farewell"><div class="dt-credit-thread" aria-hidden="true"></div><h3>'+t('Спасибо, что дошли до конца.','Thank you for following the trail to the end.','Дякуємо, що дійшли до кінця.')+'</h3><p>'+t('Пять городов. Пять сезонов. Одна тайна.','Five cities. Five seasons. One mystery.','П’ять міст. П’ять сезонів. Одна таємниця.')+'</p></section></div></div>'+
+   '<div class="dt-credit-controls"><button type="button" data-credit-action="toggle"></button><button type="button" data-credit-action="restart">'+t('Сначала','Restart','Спочатку')+'</button><button type="button" data-credit-action="close">'+t('К финалу','Back to finale','До фіналу')+'</button></div>';
+ }
+ function label(){
+  const b=dialog.querySelector('[data-credit-action="toggle"]');
+  const v=viewport();if(!b||!v)return;
+  b.textContent=running?t('Пауза','Pause','Пауза'):v.scrollTop>=v.scrollHeight-v.clientHeight-2?t('Повторить','Replay','Повторити'):t('Продолжить','Resume','Продовжити');
+  b.setAttribute('aria-pressed',String(running));
+ }
+ function pause(){running=false;cancelAnimationFrame(raf);raf=0;label()}
+ function step(now){
+  if(!running||!dialog.open)return;
+  const v=viewport();if(!v){pause();return}
+  const delta=last?Math.min(50,now-last):0;last=now;
+  if(!document.hidden)pos+=delta*.025;
+  v.scrollTop=pos;
+  if(v.scrollTop>=v.scrollHeight-v.clientHeight-1){pause();return}
+  raf=requestAnimationFrame(step);
+ }
+ function resume(reset=false){
+  const v=viewport();if(!v)return;
+  cancelAnimationFrame(raf);
+  if(reset||v.scrollTop>=v.scrollHeight-v.clientHeight-2)v.scrollTop=0;
+  pos=v.scrollTop;last=0;running=true;label();raf=requestAnimationFrame(step);
+ }
+ function close(){pause();if(dialog.open)dialog.close()}
+ function open(){
+  if(dialog.open)return;
+  returnFocus=document.activeElement;
+  dialog.innerHTML=html();dialog.showModal();viewport().scrollTop=0;label();
+  if(!reduced())resume();else viewport().focus();
+ }
+ function language(){
+  if(!dialog.open)return;
+  const v=viewport(),ratio=v.scrollTop/Math.max(1,v.scrollHeight-v.clientHeight),was=running;
+  pause();dialog.innerHTML=html();const next=viewport();next.scrollTop=ratio*Math.max(0,next.scrollHeight-next.clientHeight);label();
+  if(was)resume();
+ }
+ dialog.addEventListener('click',e=>{
+  const action=e.target.closest('button')?.dataset.creditAction;
+  if(action==='close')close();
+  if(action==='toggle')running?pause():resume();
+  if(action==='restart'){viewport().scrollTop=0;if(reduced()){pause();label()}else resume(true)}
+ });
+ dialog.addEventListener('wheel',e=>{if(e.target.closest('.dt-credit-roll'))pause()},{passive:true});
+ dialog.addEventListener('touchstart',e=>{if(e.target.closest('.dt-credit-roll'))pause()},{passive:true});
+ dialog.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&e.target.closest('.dt-credit-roll'))pause()});
+ dialog.addEventListener('close',()=>{pause();if(returnFocus?.isConnected)returnFocus.focus()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
+ try{if(parent!==window)parent.addEventListener('hashchange',()=>{if(dialog.open&&!/^#game(?:\?|$)/.test(parent.location.hash))pause()})}catch{}
+ return {open,language,isOpen:()=>dialog.open};
+}
+
+traceCredits=makeTraceCredits();
 traceProfile=makeTraceProfile();
 // Sound and profile feedback follow actual game state, never a guessed answer.
 const previousRead=read,previousPair=pair,previousGo=go,previousJudge=judge,previousCloseCase=closeCase,previousEnter=enter;
